@@ -141,6 +141,11 @@ class Opening(Sandboxed):
         for bad in ("a.okta.com/x", "127.0.0.1", "localhost", "a b.com", "a.com,b.com"):
             self.assertRaises(module.Problem, module.clean_host, bad)
 
+    def test_terraform_version_is_the_same_everywhere(self):
+        version = re.search(r'version = "([\d.]+)"', (SOURCE / "sandbox/provider.tf").read_text()).group(1)
+        self.assertIn('version = "%s"' % version, (SOURCE / "templates/skills/okta-terraform.md").read_text())
+        self.assertIn("Terraform provider " + version, (SOURCE / "templates/skills/stack-router.md").read_text())
+
     def test_every_docker_file_is_in_the_image(self):
         text = (SOURCE / "sandbox/Dockerfile").read_text()
         for path in (SOURCE / "sandbox").iterdir():

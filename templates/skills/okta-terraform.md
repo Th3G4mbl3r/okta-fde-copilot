@@ -13,4 +13,4 @@ Invoke when `discovery.md` specifies `terraform` as the primary or partial provi
    - `terraform.tfvars.example` (Placeholder values only)
 3. **Validation:** Run `terraform init -backend=false`, `terraform fmt -check -recursive` and `terraform validate` before marking Gate 3 complete. These check syntax and provider schema, not behaviour in a tenant. Never run `terraform apply` without the user's explicit confirmation of the target org.
 4. **Citations:** Pages under `registry.terraform.io/providers/okta/okta/` are trusted sources. Log the ones you use in `references.json`.
-5. **In the Container:** Okta provider 8.1.0 is built in, so pin `version = "8.1.0"`. Another version needs `sandbox/provider.tf` updated on the user's Mac.
+5. **In the Container:** Okta provider 8.0.0 is built in, so pin `version = "8.0.0"`. Another version needs `sandbox/provider.tf` updated on the user's Mac.

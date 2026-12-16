@@ -545,12 +545,12 @@
   {
     "id": "ref-okta-terraform-auth-server-rule",
     "title": "Okta Terraform provider: okta_auth_server_policy_rule",
-    "url": "https://github.com/okta/terraform-provider-okta/blob/5ad70fbad0f8e78c5cc195f4c152b30e775237fc/docs/resources/auth_server_policy_rule.md",
-    "date_accessed": "2026-12-15",
-    "key_fact": "grant_type_whitelist accepts the token-exchange grant type, marked Early Access. Version 8.1.0 docs and code do not mention AI agents, Agent Gateway or Cross App Access.",
+    "url": "https://github.com/okta/terraform-provider-okta/blob/3e22f16062eb9774b8b7d75fd52d1ee69f9e661b/docs/resources/auth_server_policy_rule.md",
+    "date_accessed": "2026-12-16",
+    "key_fact": "grant_type_whitelist accepts the token-exchange grant type, marked Early Access. Version 8.0.0 docs and code do not mention AI agents, Agent Gateway or Cross App Access.",
     "source_type": "source-repo",
     "verification": "fact-checked",
-    "version": "8.1.0"
+    "version": "8.0.0"
   },
   {
     "id": "ref-okta-sdk-nodejs",
@@ -585,12 +585,12 @@
   {
     "id": "ref-okta-jwt-verifier-js",
     "title": "Okta JWT Verifier for Node.js",
-    "url": "https://github.com/okta/okta-jwt-verifier-js/tree/701353c47cddc36d2b61da6d5fd25d120ac9ada5",
-    "date_accessed": "2026-12-15",
+    "url": "https://github.com/okta/okta-jwt-verifier-js/tree/4fff03900a026024107c4761bfd4bba5ff747ef2",
+    "date_accessed": "2026-12-16",
     "key_fact": "Checks an access token's signature, expiry, aud and iss. It verifies access tokens issued by custom authorization servers.",
     "source_type": "source-repo",
     "verification": "fact-checked",
-    "version": "4.1.0"
+    "version": "4.0.2"
   },
   {
     "id": "ref-okta-openapi",

@@ -90,31 +90,31 @@
     "why": "Section 3: the IdP may enforce MFA"
   },
   {
-    "url": "https://github.com/okta/terraform-provider-okta/blob/5ad70fbad0f8e78c5cc195f4c152b30e775237fc/docs/resources/auth_server_policy_rule.md",
+    "url": "https://github.com/okta/terraform-provider-okta/blob/3e22f16062eb9774b8b7d75fd52d1ee69f9e661b/docs/resources/auth_server_policy_rule.md",
     "expected": "supported",
     "claim": "access_token_lifetime_minutes accepts values from 5 to 1440 and defaults to 60.",
     "why": "Optional arguments"
   },
   {
-    "url": "https://github.com/okta/terraform-provider-okta/blob/5ad70fbad0f8e78c5cc195f4c152b30e775237fc/docs/resources/auth_server_policy_rule.md",
+    "url": "https://github.com/okta/terraform-provider-okta/blob/3e22f16062eb9774b8b7d75fd52d1ee69f9e661b/docs/resources/auth_server_policy_rule.md",
     "expected": "supported",
     "claim": "grant_type_whitelist accepts the token-exchange grant type, which is marked Early Access.",
     "why": "Required arguments"
   },
   {
-    "url": "https://github.com/okta/terraform-provider-okta/blob/5ad70fbad0f8e78c5cc195f4c152b30e775237fc/docs/resources/auth_server_policy_rule.md",
+    "url": "https://github.com/okta/terraform-provider-okta/blob/3e22f16062eb9774b8b7d75fd52d1ee69f9e661b/docs/resources/auth_server_policy_rule.md",
     "expected": "unsupported",
     "claim": "refresh_token_window_minutes defaults to 30 days.",
     "why": "The default is 7 days"
   },
   {
-    "url": "https://github.com/okta/terraform-provider-okta/blob/5ad70fbad0f8e78c5cc195f4c152b30e775237fc/docs/resources/auth_server_policy_rule.md",
+    "url": "https://github.com/okta/terraform-provider-okta/blob/3e22f16062eb9774b8b7d75fd52d1ee69f9e661b/docs/resources/auth_server_policy_rule.md",
     "expected": "unsupported",
     "claim": "The token-exchange grant type is documented as generally available.",
     "why": "It is marked Early Access"
   },
   {
-    "url": "https://github.com/okta/terraform-provider-okta/blob/5ad70fbad0f8e78c5cc195f4c152b30e775237fc/docs/resources/auth_server_policy_rule.md",
+    "url": "https://github.com/okta/terraform-provider-okta/blob/3e22f16062eb9774b8b7d75fd52d1ee69f9e661b/docs/resources/auth_server_policy_rule.md",
     "expected": "partly_supported",
     "claim": "group_whitelist accepts group IDs and is a required argument.",
     "why": "It is optional"

@@ -38,7 +38,9 @@ class Base(unittest.TestCase):
                         GIT_COMMITTER_EMAIL="t@example.com", GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
 
     def run_(self, *args, cwd=None, stdin=None, env=None):
-        return subprocess.run([str(a) for a in args], cwd=str(cwd or self.root), input=stdin,
+        # Empty input by default. Otherwise a command would read the terminal of
+        # whoever runs the tests, and could stop to ask them a question.
+        return subprocess.run([str(a) for a in args], cwd=str(cwd or self.root), input=stdin or "",
                               env=env or self.env, capture_output=True, text=True)
 
     def ok(self, result):

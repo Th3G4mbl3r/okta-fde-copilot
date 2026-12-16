@@ -22,6 +22,8 @@ Why this workspace is the way it is: what was asked, what was decided, which alt
 | 6 | Capture all decisions and alternatives. Create a separate Git document. Build reviewer option B. Give sandbox options in the same format. | Version 4, including this file |
 | 7 | How much memory and disk would one container per customer use, and how automated can it be? | Claude estimated about 3 to 5 GB for ten customers, no memory for stopped containers, and one command to open a project |
 | 8 | "this sounds like a good compromise. please proceed ahead" | Version 5: containers with a separate Claude sign-in per customer |
+| 9 | How portable is this, for another machine or a colleague? | Claude simulated a move. Handover works, but two people changing one customer at once is refused safely, with no tool to combine the work. Restore, sync and pre-move tools were proposed, not built. |
+| 10 | Two errors from the first run on the Mac | A test waited for keyboard input, and the container build asked for an unpublished provider version. Both were Claude's mistakes. Fixed in version 6. |
 
 ---
 
@@ -152,6 +154,15 @@ Only the reasons written in Gemini's plan are known. **Where a column says "not 
 - **Supersedes:** The version 2 to 4 instructions to push customer repositories with plain Git.
 - **Remaining risk:** Opening a customer folder in an IDE can also run project settings. Keep the IDE's restricted or untrusted mode on.
 
+### D14. Pin only versions that are published
+- **Date:** 2026-12-16
+- **Decided by:** Claude, after the user's first container build failed.
+- **Context:** Claude took Okta Terraform provider 8.1.0 from a Git tag. The tag existed, but the Terraform Registry had nothing newer than 8.0.0, so the build could not download it. The Node JWT verifier was wrong in the same way: 4.1.0 was in the source code, but npm had only 4.0.2.
+- **Options:** (a) wait for 8.1.0; (b) use the newest published version; (c) leave the version open.
+- **Chosen:** (b), and 8.0.0 for the provider. (a) blocks all work, and (c) lets builds change without warning.
+- **Rule:** Check the registry that serves a package (Terraform Registry, npm, PyPI), not only its Git tags.
+- **Supersedes:** Every earlier mention of provider 8.1.0 in this log. The finding that it cannot manage AI agents was checked again at 8.0.0 and still holds.
+
 ---
 
 ## 4. Findings that changed the design
@@ -181,8 +192,8 @@ Only the reasons written in Gemini's plan are known. **Where a column says "not 
 
 ## 6. What has not been proven
 
-- Nothing has been run on the user's Mac. Claude's attempt to test with older Bash and Python versions was blocked by its permission system, so only static checks were done.
-- The container image has **never been built**, because Claude had no Docker access. The commands, proxy, tamper checks and backups were tested without it. `open-project.sh --test` checks the real container.
+- On the user's Mac, 45 of 46 tests passed on 2026-12-16; the other was a fault in the test. This replaces the earlier note that nothing had been run there. Claude's attempt to test with older Bash and Python versions was blocked by its permission system, so only static checks were done.
+- The container image has **not yet been built successfully**. The first attempt stopped at the Terraform step (D14), so later steps are unproven. The commands, proxy, tamper checks and backups were tested without it. `open-project.sh --test` checks the real container.
 - Claude sign-in inside the container is untested. The Okta sign-in helper was tested only against a stand-in for Okta.
 - Memory and disk figures are estimates.
 - The hooks have been tested with simulated events, not in a live Claude Code session.

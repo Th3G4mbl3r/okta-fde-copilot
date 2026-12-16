@@ -223,3 +223,4 @@ Every AI assistant operating anywhere inside `<COPILOT_ROOT>` MUST obey these Gi
 | 2026-12-15 | Agent claim reviewer at Gates 2 and 5 (decision 11) | The manual `--review` step is superseded |
 | 2026-12-15 | Decision log and Git commit guide added | Reasons and alternatives now live in `docs/decision-log.md` |
 | 2026-12-15 | One container per customer (decision 12) | Running Claude Code directly in a project folder, and pushing customer repositories with plain Git, are superseded |
+| 2026-12-16 | Okta Terraform provider pinned to 8.0.0 | 8.1.0 is superseded: it was tagged in Git but not published |

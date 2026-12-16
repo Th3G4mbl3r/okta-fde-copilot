@@ -16,8 +16,9 @@ git log --oneline
 | `feat(core): isolate customer repos and enforce citation rules` | 3B |
 | Also `feat(core): add official repositories and okta-mcp warning` | 3C |
 | Also `feat(core): add agent claim reviewer and decision log` | 3D |
+| Also `feat(core): run each customer in its own container` | 3E |
 
-Each zip holds the full workspace, so later versions include earlier ones. Extracting them in order gives you one commit per version. **To skip the history,** extract only version 5, run step 2, then use the commands in 3E.
+Each zip holds the full workspace, so later versions include earlier ones. Extracting them in order gives you one commit per version. **To skip the history,** extract only version 6, run step 2, then use the commands in 3F.
 
 ## 2. Set up once
 
@@ -139,13 +140,34 @@ Why:
 EOF
 ```
 
-### 3E. Everything in one commit (only if you skipped 3A to 3D)
+### 3E. Version 6 (`okta-copilot-workspace-v6.zip`)
+
+```bash
+git add -- ARCHITECTURE_PLAN.md docs/decision-log.md docs/git-commit-guide.md sandbox/provider.tf templates/skills/okta-terraform.md templates/skills/stack-router.md templates/standards-catalog.json tests/reviewer_benchmark.json tests/test_sandbox.py tests/test_workspace.py
+git diff --cached --stat
+git commit -F - <<'EOF'
+fix(core): use published Okta versions and fix a waiting test
+
+What changed:
+- Pinned the Okta Terraform provider to 8.0.0 instead of 8.1.0
+- Corrected the Node JWT verifier reference from 4.1.0 to 4.0.2
+- Stopped tests reading from the terminal of the person running them
+- Added a test that the provider version matches everywhere
+- Recorded the cause and the new rule in the decision log
+
+Why:
+- 8.1.0 was tagged in Git but not published, so the image build failed
+- One test asked for Okta settings and waited for someone to answer
+EOF
+```
+
+### 3F. Everything in one commit (only if you skipped 3A to 3E)
 
 ```bash
 git add -- .copilot-root .gitignore .claude ARCHITECTURE_PLAN.md CLAUDE.md README.md docs sandbox scripts templates tests
 git diff --cached --stat
 git commit -F - <<'EOF'
-feat(core): set up Okta AI SE Copilot workspace version 5
+feat(core): set up Okta AI SE Copilot workspace version 6
 
 What changed:
 - Added the core workspace: rules, templates, skills, scripts and hooks
