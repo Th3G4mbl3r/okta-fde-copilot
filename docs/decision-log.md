@@ -24,6 +24,7 @@ Why this workspace is the way it is: what was asked, what was decided, which alt
 | 8 | "this sounds like a good compromise. please proceed ahead" | Version 5: containers with a separate Claude sign-in per customer |
 | 9 | How portable is this, for another machine or a colleague? | Claude simulated a move. Handover works, but two people changing one customer at once is refused safely, with no tool to combine the work. Restore, sync and pre-move tools were proposed, not built. |
 | 10 | Two errors from the first run on the Mac | A test waited for keyboard input, and the container build asked for an unpublished provider version. Both were Claude's mistakes. Fixed in version 6. |
+| 11 | Share by taking turns, with room to grow. Macs only. POCs may need to stay live through a move. How should the two sign-ins and the benchmark be tested? | Version 7: sharing and moving tools, and `docs/first-run-tests.md` |
 
 ---
 
@@ -163,6 +164,28 @@ Only the reasons written in Gemini's plan are known. **Where a column says "not 
 - **Rule:** Check the registry that serves a package (Terraform Registry, npm, PyPI), not only its Git tags.
 - **Supersedes:** Every earlier mention of provider 8.1.0 in this log. The finding that it cannot manage AI agents was checked again at 8.0.0 and still holds.
 
+### D15. Share a customer by taking turns
+- **Date:** 2026-12-16
+- **Decided by:** User, with the option of working at the same time later. Everyone is assumed to be on a Mac.
+- **Options:** (a) share the workspace only; (b) take turns on a customer; (c) work at the same time on separate branches.
+- **Chosen:** (b). A POC usually has one lead, and (c) needs more tooling.
+- **Built so that (c) can follow (Claude):** When both people have changed something, local work goes to a `saved/...` branch. Conflicts are resolved in the container, because merging runs more of Git on files that should be treated as untrusted.
+- **Also (Claude):** `open-project.sh` refuses to open when newer work is online. A warning alone would scroll away when Claude starts. It continues with a note if it cannot check.
+- **Revisit if:** two people regularly need the same customer at once.
+
+### D16. Move Terraform state as an encrypted file
+- **Date:** 2026-12-16
+- **Decided by:** User needs POCs to stay live through a move. Claude chose the method.
+- **Options:** (a) keep state local and rebuild the POC; (b) encrypted export; (c) shared remote storage.
+- **Chosen:** (b). (a) does not keep POCs live. (c) needs a storage service, credentials and another approved site, and suits working at the same time.
+- **Tool:** `age`, inside the container with no network. macOS's built-in `openssl` was rejected because its file encryption does not detect tampering.
+- **Risks:** A lost passphrase cannot be recovered. Two copies of state drift apart if both are used. Taking turns on a live POC needs an export each time.
+- **Revisit if:** exports become routine. That is the signal for (c).
+
+### D17. Deliver changes as zip files
+- **Date:** 2026-12-16
+- **Decided by:** User, so that the contents can be inspected first. Direct access to the workspace folder was offered and declined.
+
 ---
 
 ## 4. Findings that changed the design
@@ -192,8 +215,9 @@ Only the reasons written in Gemini's plan are known. **Where a column says "not 
 
 ## 6. What has not been proven
 
-- On the user's Mac, 45 of 46 tests passed on 2026-12-16; the other was a fault in the test. This replaces the earlier note that nothing had been run there. Claude's attempt to test with older Bash and Python versions was blocked by its permission system, so only static checks were done.
-- The container image has **not yet been built successfully**. The first attempt stopped at the Terraform step (D14), so later steps are unproven. The commands, proxy, tamper checks and backups were tested without it. `open-project.sh --test` checks the real container.
+- On the user's Mac, the user reported on 2026-12-16 that all version 6 tests passed. This replaces earlier notes that some had failed or not been run. Claude's attempt to test with older Bash and Python versions was blocked by its permission system, so only static checks were done.
+- The version 6 container passed its self-test on the user's Mac. Version 7 changes the image, so it must be tested again.
+- Sharing and moving were tested with two simulated Macs and a local folder in place of a Git host. Encryption was tested with the real tool, but not in the container. The commands, proxy, tamper checks and backups were tested without it. `open-project.sh --test` checks the real container.
 - Claude sign-in inside the container is untested. The Okta sign-in helper was tested only against a stand-in for Okta.
 - Memory and disk figures are estimates.
 - The hooks have been tested with simulated events, not in a live Claude Code session.

@@ -75,6 +75,11 @@ This workspace provides a structured, citation-enforced, Git-audited engineering
     - **Git:** The host never runs ordinary Git commands in a customer folder without checking it first. `scripts/backup-customer.sh` copies commits to a private store, scans them and pushes from there.
     - **Limits:** Data can still leave through an approved site or a web search. Claude can read its own sign-in tokens. The proxy sees host names, not content.
     - **Rationale:** Options, costs and rejected designs are in `docs/decision-log.md`, D11 to D13.
+13. **Sharing by Taking Turns, and Encrypted Moves (2026-12-16):**
+    - **Decision:** Colleagues share a customer through its private repository, one person at a time. `sync-customer.sh` accepts only new commits on top of existing ones. If both sides changed, `--combine` keeps local work on a `saved/...` branch, which is merged inside the container.
+    - **Moving:** `move-check.sh` reports what would be left behind. `restore-customer.sh` rebuilds a customer. `export-state.sh` and `import-state.sh` carry Terraform state and secrets in a passphrase-encrypted file.
+    - **Scope:** Macs only. Working at the same time on branches, and shared Terraform state, are possible later.
+    - **Rationale:** `docs/decision-log.md`, D15 and D16.
 
 ---
 
@@ -95,6 +100,7 @@ This workspace provides a structured, citation-enforced, Git-audited engineering
 ├── docs/
 │   ├── decision-log.md                # Why decisions were made, and alternatives
 │   ├── git-commit-guide.md            # Setup and Git commands, in order
+│   ├── first-run-tests.md             # Sign-in and reviewer tests with a made-up customer
 │   └── handover-brief.md              # Audit of the original Gemini workspace
 ├── sandbox/                           # Shared container image, network proxy, self-test
 ├── .sandbox/                          # Host only, ignored by Git: settings and backups
@@ -118,7 +124,11 @@ This workspace provides a structured, citation-enforced, Git-audited engineering
 │   ├── review_claims.py               # Agent review of claim support
 │   ├── open-project.sh                # Opens a project in its customer's container
 │   ├── backup-customer.sh             # Checks, scans and pushes a customer repository
-│   └── sandbox.py                     # Implements both
+│   ├── sync-customer.sh               # Brings in a colleague's commits
+│   ├── restore-customer.sh            # Sets up a customer from its repository
+│   ├── move-check.sh                  # Lists what a move would leave behind
+│   ├── export-state.sh, import-state.sh  # Encrypted Terraform state and secrets
+│   └── sandbox.py                     # Implements these commands
 ├── tests/                             # Automated tests and the reviewer benchmark
 └── customers/                         # Ignored by the core repository
     └── <customer>/                    # SEPARATE Git repository for this customer
@@ -201,7 +211,7 @@ Every AI assistant operating anywhere inside `<COPILOT_ROOT>` MUST obey these Gi
 - **Written but not tested end to end:** skills, `CLAUDE.md` files, MCP configs and the gate workflow. A trial with a fictional customer is still needed.
 - **Pending backlog:**
   1. **Score the reviewer** with `python3 scripts/review_claims.py --benchmark`.
-  2. **Test the container** with `scripts/open-project.sh --test`, then a real Claude and Okta sign-in.
+  2. **Finish `docs/first-run-tests.md`**: Claude sign-in, reviewer benchmark and Okta sign-in.
   3. **Run the tests on macOS** and confirm the hooks fire in a live Claude Code session.
   4. **Check the catalog links** with `python3 scripts/verify_citations.py --links templates/standards-catalog.json`.
   5. **Second Brain Schema Alignment:** Customize `templates/commands/capture-lesson.md` and the project `CLAUDE.md` Gate 1 lookup to match the user's Second Brain path, YAML frontmatter keys and linking conventions.
@@ -224,3 +234,4 @@ Every AI assistant operating anywhere inside `<COPILOT_ROOT>` MUST obey these Gi
 | 2026-12-15 | Decision log and Git commit guide added | Reasons and alternatives now live in `docs/decision-log.md` |
 | 2026-12-15 | One container per customer (decision 12) | Running Claude Code directly in a project folder, and pushing customer repositories with plain Git, are superseded |
 | 2026-12-16 | Okta Terraform provider pinned to 8.0.0 | 8.1.0 is superseded: it was tagged in Git but not published |
+| 2026-12-16 | Sharing by turns, restore, move check and encrypted state export (decision 13) | Manual restore steps in the README are superseded |

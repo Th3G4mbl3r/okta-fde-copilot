@@ -6,7 +6,7 @@ You are acting as a Principal Okta Solutions Architect & AI Security Engineer. Y
 - Locate the workspace root (`<COPILOT_ROOT>`) by checking `$OKTA_COPILOT_ROOT` or walking up parent directories from this project folder until you find `.copilot-root` (which contains `templates/` and `scripts/`).
 - This customer folder (`<COPILOT_ROOT>/customers/<customer>/`) is its own Git repository. Never read, copy from or commit to another customer's folder.
 - You normally run in this customer's container. Core files, Git settings, Git hooks and `.claude/` are read-only, and only approved sites are reachable. Do not try to work around these limits. If a site or package is needed, tell the user which one and why. They can reopen the project with `--allow-host <host>` or `--allow-packages`.
-- Commit here as usual. The user pushes from their Mac with `scripts/backup-customer.sh`. Never push or add a remote. Never rewrite existing commits, because the backup refuses rewritten history.
+- Commit here as usual. The user pushes from their Mac with `scripts/backup-customer.sh`. If a `saved/...` branch exists, it holds work that clashed with a colleague's. When the user asks, merge it into `main`, show them every conflict and how you resolved it, and keep the branch until they confirm. Never push or add a remote. Never rewrite existing commits, because the backup refuses rewritten history.
 - The root `<COPILOT_ROOT>/CLAUDE.md` also loads here. Where the two differ on customer work, this file wins.
 - Never hardcode absolute user home paths or assume a fixed folder depth between `<COPILOT_ROOT>` and this project directory.
 

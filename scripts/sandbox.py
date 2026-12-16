@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Run customer projects in a per-customer container, and back them up safely.
+"""Run, back up, share and move customer projects safely.
 
-Use the wrappers: scripts/open-project.sh and scripts/backup-customer.sh.
+Use the wrappers: open-project.sh, backup-customer.sh, sync-customer.sh,
+restore-customer.sh, move-check.sh, export-state.sh and import-state.sh.
 Runs on your Mac, outside the container. Standard library only, Python 3.9+.
 
 Trust rule: a container can write to its customer's folder, so treat everything
@@ -17,7 +18,9 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -250,6 +253,22 @@ def start_proxy(names, image, hosts):
     raise Problem("the network proxy did not start: " + (logs.stdout + logs.stderr)[-400:])
 
 
+def require_docker():
+    if not shutil.which("docker"):
+        raise Problem("Docker was not found. Install or start Docker Desktop.")
+    version = run("docker", "version", "--format", "{{.Server.Version}}")
+    if version.returncode:
+        raise Problem("Docker is not running. Start Docker Desktop and try again.")
+    if int(re.match(r"\d*", version.stdout.strip()).group(0) or 0) < 28:
+        raise Problem("Docker Engine 28 or later is needed for the isolated network. Update Docker Desktop.")
+
+
+def ensure_image(image):
+    if run("docker", "image", "inspect", image).returncode:
+        print("Building the shared image. This happens once, and again after updates.")
+        must("docker", "build", "--tag", image, ROOT / "sandbox", capture_output=False)
+
+
 def open_project(args, claude_args):
     customer, repo = customer_repo(args.project)
     relative = args.project.rstrip("/")
@@ -260,6 +279,8 @@ def open_project(args, claude_args):
     if project.resolve() != project or not (project / "discovery.md").is_file() or not (project / ".claude" / "settings.json").is_file():
         raise Problem("%s is not a project. Create it with scripts/new-project.sh." % relative)
     check_repo(repo)
+    if not (args.skip_sync_check or args.test or args.dry_run):
+        warn_if_behind(customer)
     settings = configure(customer) if args.configure else load_settings(customer)
     if settings is None:
         settings = {} if args.test or args.dry_run else configure(customer)
@@ -274,18 +295,10 @@ def open_project(args, claude_args):
         print(" \\\n  ".join(command))
         return 0
 
-    if not shutil.which("docker"):
-        raise Problem("Docker was not found. Install or start Docker Desktop.")
-    version = run("docker", "version", "--format", "{{.Server.Version}}")
-    if version.returncode:
-        raise Problem("Docker is not running. Start Docker Desktop and try again.")
-    if int(re.match(r"\d*", version.stdout.strip()).group(0) or 0) < 28:
-        raise Problem("Docker Engine 28 or later is needed for the isolated network. Update Docker Desktop.")
+    require_docker()
     if is_running(customer):
         raise Problem("a session for '%s' is already open. Close it first." % customer)
-    if run("docker", "image", "inspect", image).returncode:
-        print("Building the shared image. This happens once, and again after updates.")
-        must("docker", "build", "--tag", image, ROOT / "sandbox", capture_output=False)
+    ensure_image(image)
     save_private(names["mcp"], json.dumps(mcp_config(settings)))
     remove_leftovers(names)
     try:
@@ -302,13 +315,96 @@ def open_project(args, claude_args):
     return code
 
 
-# ---------------------------------------------------------------------- backup
+# ----------------------------------------------------- backup, sync and restore
+# Each customer has a private "store": a bare repository in .sandbox/backups that
+# no container can reach. Everything going online or coming back passes through it.
+def store_git(customer):
+    return ["git", "--git-dir", str(LOCAL / "backups" / (customer + ".git"))]
+
+
+def create_store(customer):
+    store = LOCAL / "backups" / (customer + ".git")
+    if not store.exists():
+        store.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        must("git", "init", "--quiet", "--bare", "--template=", store)
+        must(*store_git(customer), "symbolic-ref", "HEAD", "refs/heads/main")
+    return store
+
+
+def set_remote(customer, address):
+    git = store_git(customer)
+    if not SAFE_REMOTE.match(address):
+        raise Problem("use an https:// or SSH repository address without a user name, password or token")
+    has = run(*git, "remote", "get-url", "origin")
+    if has.returncode == 0 and has.stdout.strip() != address:
+        raise Problem("this customer already backs up to %s. To change it, run:\n  git --git-dir '%s' remote set-url origin <address>" % (has.stdout.strip(), git[2]))
+    if has.returncode:
+        must(*git, "remote", "add", "origin", address)
+
+
+def has_remote(customer):
+    return run(*store_git(customer), "remote", "get-url", "origin").returncode == 0
+
+
+def commit_of(git, ref):
+    return run(*git, "rev-parse", "--verify", "--quiet", ref + "^{commit}").stdout.strip()
+
+
+def contains(git, older, newer):
+    return run(*git, "merge-base", "--is-ancestor", older, newer).returncode == 0
+
+
+def copy_to_store(repo, customer):
+    # Git documents fetching as safe for an untrusted source folder. No '+', so
+    # rewritten history is refused instead of replacing the backup.
+    done = run(*store_git(customer), "fetch", "--quiet", "--no-tags", "--no-auto-maintenance", repo, "refs/heads/*:refs/heads/*")
+    if done.returncode:
+        raise Problem("the backup was not updated. If it says 'non-fast-forward', history was rewritten in the project:\n" + done.stderr.strip())
+
+
+def fetch_online(customer):
+    must(*store_git(customer), "fetch", "--quiet", "--no-tags", "--prune", "--no-auto-maintenance", "origin", "+refs/heads/*:refs/remotes/origin/*")
+
+
+def compare(customer):
+    """Return same, ahead, behind, apart or empty, for this Mac against online."""
+    git = store_git(customer)
+    mine, theirs = commit_of(git, "refs/heads/main"), commit_of(git, "refs/remotes/origin/main")
+    if not theirs:
+        return "empty"
+    if mine == theirs:
+        return "same"
+    if contains(git, theirs, mine):
+        return "ahead"
+    return "behind" if contains(git, mine, theirs) else "apart"
+
+
+def warn_if_behind(customer):
+    """A quick look online, so two people do not change the same customer."""
+    if not (LOCAL / "backups" / (customer + ".git")).is_dir() or not has_remote(customer):
+        return
+    git = store_git(customer)
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0")
+    env.setdefault("GIT_SSH_COMMAND", "ssh -oBatchMode=yes -oConnectTimeout=8")
+    try:
+        found = run(*git, "ls-remote", "origin", "refs/heads/main", env=env, timeout=15)
+    except subprocess.TimeoutExpired:
+        found = None
+    if not found or found.returncode:
+        print("Could not check online for a colleague's newer work. Run scripts/sync-customer.sh if unsure.")
+        return
+    online = found.stdout.split("\t")[0].strip()
+    mine = commit_of(git, "refs/heads/main")
+    if online and online != mine and not (commit_of(git, online) and contains(git, online, mine)):
+        raise Problem("there is newer work online for '%s'. Run this first:\n  scripts/sync-customer.sh customers/%s\nOr add --skip-sync-check to open anyway." % (customer, customer))
+
+
 def scan_new_commits(store):
     """Repeat the secret scan outside the container before anything is pushed."""
     sys.path.insert(0, str(ROOT / ".claude" / "hooks"))
     import copilot_hooks as hooks
     git = ["git", "--git-dir", str(store)]
-    pushed = must(*git, "for-each-ref", "--format=%(objectname)", "refs/pushed").split()
+    pushed = must(*git, "for-each-ref", "--format=%(objectname)", "refs/pushed", "refs/remotes/origin").split()
     commits = must(*git, "rev-list", "--branches", *(["--not"] + pushed if pushed else [])).split()
     seen, problems = set(), []
     for commit in commits:
@@ -330,36 +426,286 @@ def scan_new_commits(store):
 def backup(args):
     customer, repo = customer_repo(args.customer)
     check_repo(repo)
-    store = LOCAL / "backups" / (customer + ".git")
-    git = ["git", "--git-dir", str(store)]
-    if not store.exists():
-        store.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-        must("git", "init", "--quiet", "--bare", "--template=", store)
-        must(*git, "symbolic-ref", "HEAD", "refs/heads/main")
+    store = create_store(customer)
+    git = store_git(customer)
     if args.remote:
-        if not SAFE_REMOTE.match(args.remote):
-            raise Problem("use an https:// or SSH repository address without a user name, password or token")
-        has = run(*git, "remote", "get-url", "origin")
-        if has.returncode == 0 and has.stdout.strip() != args.remote:
-            raise Problem("this customer already backs up to %s. To change it, run:\n  git --git-dir '%s' remote set-url origin <address>" % (has.stdout.strip(), store))
-        if has.returncode:
-            must(*git, "remote", "add", "origin", args.remote)
-    # Git documents fetching as safe for an untrusted source folder. No '+', so
-    # rewritten history is refused instead of replacing the backup.
-    done = run(*git, "fetch", "--quiet", "--no-tags", "--no-auto-maintenance", repo, "refs/heads/*:refs/heads/*")
-    if done.returncode:
-        raise Problem("the backup was not updated. If it says 'non-fast-forward', history was rewritten in the project:\n" + done.stderr.strip())
+        set_remote(customer, args.remote)
+    copy_to_store(repo, customer)
     print("Backed up on this Mac: %s" % store)
-    count = scan_new_commits(store)
-    if run(*git, "remote", "get-url", "origin").returncode:
+    if not has_remote(customer):
+        scan_new_commits(store)
         print("No online backup is set. Create a private repository for this customer, then run:\n  scripts/backup-customer.sh customers/%s <repository-address>" % customer)
         return 0
+    fetch_online(customer)
+    state = compare(customer)
+    if state in ("behind", "apart"):
+        raise Problem("nothing was pushed, because there is newer work online. Run:\n  scripts/sync-customer.sh customers/%s" % customer)
+    count = scan_new_commits(store)
     must(*git, "push", "origin", "refs/heads/*:refs/heads/*", capture_output=False)
     for line in must(*git, "for-each-ref", "--format=%(objectname) %(refname:lstrip=2)", "refs/heads").splitlines():
         commit, name = line.split(" ", 1)
         must(*git, "update-ref", "refs/pushed/" + name, commit)
     print("Pushed %d new commit(s)." % count)
     return 0
+
+
+def quiet_git(repo):
+    """For a folder that passed check_repo. Turns off hooks as a second layer."""
+    return ["git", "-C", str(repo), "--no-optional-locks", "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false"]
+
+
+def uncommitted(repo):
+    return [entry[3:] for entry in must(*quiet_git(repo), "status", "--porcelain", "-z", "--no-renames", "-uall").split("\0") if entry]
+
+
+def refuse_nested(git, commit):
+    if any(line.startswith("160000 ") for line in must(*git, "ls-tree", "-r", "-z", commit).split("\0")):
+        raise Problem("the online work contains a nested repository, so it was not brought in")
+
+
+def sync(args):
+    customer, repo = customer_repo(args.customer)
+    if is_running(customer):
+        raise Problem("a session for '%s' is open. Close it first." % customer)
+    check_repo(repo)
+    if not (LOCAL / "backups" / (customer + ".git")).is_dir() or not has_remote(customer):
+        raise Problem("no online backup is set for '%s'. Run scripts/backup-customer.sh with its address first." % customer)
+    git, here = store_git(customer), quiet_git(repo)
+    if must(*here, "symbolic-ref", "--short", "HEAD").strip() != "main":
+        raise Problem("switch to the main branch first: open the project with --shell and run 'git switch main'")
+    if uncommitted(repo):
+        raise Problem("commit your changes first: open the project with --shell, or ask Claude to commit them")
+    copy_to_store(repo, customer)
+    fetch_online(customer)
+    state = compare(customer)
+    if state in ("same", "empty"):
+        print("Already up to date.")
+        return 0
+    if state == "ahead":
+        print("Nothing new online. You have work to push: scripts/backup-customer.sh customers/%s" % customer)
+        return 0
+    if state == "apart" and not args.combine:
+        raise Problem("both you and a colleague have new work, so nothing was changed. To take theirs as main and keep yours on a saved branch, run:\n"
+                      "  scripts/sync-customer.sh --combine customers/%s" % customer)
+    mine, theirs = commit_of(git, "refs/heads/main"), commit_of(git, "refs/remotes/origin/main")
+    refuse_nested(git, theirs)
+    changed = [n for n in must(*git, "diff", "--name-only", "-z", mine, theirs).split("\0") if n]
+    must(*here, "fetch", "--quiet", "--no-tags", "--no-write-fetch-head", "--no-auto-maintenance", git[2], "+refs/remotes/origin/main:refs/copilot/incoming")
+    if state == "behind":
+        must(*here, "merge", "--quiet", "--ff-only", "refs/copilot/incoming")
+        print("Brought in %s new commit(s)." % must(*git, "rev-list", "--count", mine + ".." + theirs).strip())
+    else:
+        saved = "saved/" + datetime.now().strftime("%Y%m%d-%H%M%S")
+        must(*here, "branch", saved, "main")
+        must(*here, "reset", "--quiet", "--hard", "refs/copilot/incoming")
+        must(*git, "update-ref", "refs/heads/" + saved, mine)
+        print("Took your colleague's work as main. Yours is safe on the branch '%s'.\nOpen the project and ask Claude to merge that branch into main." % saved)
+    must(*here, "update-ref", "-d", "refs/copilot/incoming")
+    must(*git, "update-ref", "refs/heads/main", theirs)
+    guards = [n for n in changed if "/.claude/" in "/" + n or n.endswith("CLAUDE.md")]
+    if guards:
+        print("Review these, because they change how Claude behaves:\n  " + "\n  ".join(guards[:20]))
+    return 0
+
+
+def restore(args):
+    match = re.match(r"^(?:\./)?customers/(%s)/?$" % SLUG, args.customer)
+    if not match:
+        raise Problem("expected customers/<customer>, with lowercase letters, digits, '-' or '_'")
+    customer = match.group(1)
+    repo, store = ROOT / "customers" / customer, LOCAL / "backups" / (customer + ".git")
+    if (ROOT / "customers").is_symlink() or os.path.lexists(str(repo)) or store.exists():
+        raise Problem("'%s' already exists on this Mac. To get newer work, use scripts/sync-customer.sh." % customer)
+    if not SAFE_REMOTE.match(args.remote):
+        raise Problem("use an https:// or SSH repository address without a user name, password or token")
+    done = False
+    try:
+        create_store(customer)
+        git = store_git(customer)
+        set_remote(customer, args.remote)
+        fetch_online(customer)
+        commit = commit_of(git, "refs/remotes/origin/main")
+        if not commit:
+            raise Problem("that repository has no main branch")
+        refuse_nested(git, commit)
+        must(*git, "update-ref", "refs/heads/main", commit)
+        repo.mkdir(parents=True)
+        must("git", "init", "--quiet", "--template=", repo)
+        must("git", "-C", repo, "symbolic-ref", "HEAD", "refs/heads/main")
+        hooks = repo / ".git" / "hooks"
+        hooks.mkdir(exist_ok=True)
+        for hook in (ROOT / "templates" / "githooks").iterdir():
+            shutil.copy(str(hook), str(hooks / hook.name))
+            (hooks / hook.name).chmod(0o755)
+        must("git", "-C", repo, "config", "core.hooksPath", ".git/hooks")
+        here = quiet_git(repo)
+        must(*here, "fetch", "--quiet", "--no-tags", "--no-write-fetch-head", store, "refs/heads/main:refs/copilot/incoming")
+        must(*here, "reset", "--quiet", "--hard", "refs/copilot/incoming")
+        must(*here, "update-ref", "-d", "refs/copilot/incoming")
+        check_repo(repo)
+        projects = sorted(p.parent.relative_to(ROOT).as_posix() for p in repo.rglob("discovery.md"))
+        if not projects:
+            raise Problem("that repository does not look like a customer repository: it has no project")
+        done = True
+    finally:
+        if not done:
+            shutil.rmtree(str(repo), ignore_errors=True)
+            shutil.rmtree(str(store), ignore_errors=True)
+    print("Restored '%s'. Projects:\n  %s" % (customer, "\n  ".join(projects)))
+    print("Next: if you have an exported state file, run scripts/import-state.sh. Then open a project with scripts/open-project.sh.")
+    return 0
+
+
+# --------------------------------------------------------------- moving a Mac
+PRIVATE = re.compile(r"(?i)^(?:\.env(?:\..+)?|.+\.tfvars(?:\.json)?|.+\.tfstate(?:\..+)?|.+\.(?:pem|key|p8|p12|pfx|jks))$")
+
+
+def private_files(repo):
+    """Files Git ignores that a live POC may need. Links are never followed."""
+    found = []
+    for folder, folders, names in os.walk(str(repo)):
+        folders[:] = sorted(f for f in folders if f not in (".git", "node_modules", ".venv", ".terraform"))
+        for name in sorted(names):
+            path = Path(folder) / name
+            if PRIVATE.match(name) and not name.endswith((".example", ".lock.info")) and path.is_file() and not path.is_symlink():
+                found.append(path.relative_to(repo))
+    return found
+
+
+def move_check(_args):
+    problems = 0
+
+    def report(title, items):
+        nonlocal problems
+        print("\n" + title)
+        for item in items:
+            print("  - " + item)
+        problems += len(items)
+        if not items:
+            print("  ready")
+
+    core = []
+    if must(*quiet_git(ROOT), "status", "--porcelain"):
+        core.append("uncommitted changes. Commit them.")
+    if not must(*quiet_git(ROOT), "remote").strip():
+        core.append("no online repository. Add a private one and push.")
+    else:
+        count = must(*quiet_git(ROOT), "rev-list", "--count", "--branches", "--not", "--remotes").strip()
+        if count != "0":
+            core.append("%s commit(s) not pushed, as of the last push or fetch." % count)
+    report("Core workspace", core)
+    folder = ROOT / "customers"
+    for repo in sorted(p for p in folder.iterdir() if p.is_dir()) if folder.is_dir() else []:
+        customer, items = repo.name, []
+        try:
+            check_repo(repo)
+            if is_running(customer):
+                items.append("a session is open. Close it.")
+            dirty = uncommitted(repo)
+            if dirty:
+                items.append("%d uncommitted file(s), e.g. %s" % (len(dirty), dirty[0]))
+            git = store_git(customer)
+            if not Path(git[2]).is_dir() or not has_remote(customer):
+                items.append("no online backup. Run scripts/backup-customer.sh customers/%s <address>" % customer)
+            else:
+                pushed = must(*git, "for-each-ref", "--format=%(objectname)", "refs/pushed", "refs/remotes/origin").split()
+                for line in must(*quiet_git(repo), "for-each-ref", "--format=%(objectname) %(refname:lstrip=2)", "refs/heads").splitlines():
+                    commit, name = line.split(" ", 1)
+                    if not any(commit_of(git, commit) and contains(git, commit, p) for p in pushed):
+                        items.append("branch '%s' has work that is not backed up. Run scripts/backup-customer.sh customers/%s" % (name, customer))
+            private = private_files(repo)
+            if private:
+                items.append("%d file(s) Git does not carry:\n      %s\n    Run scripts/export-state.sh customers/%s if a POC must stay live." % (len(private), "\n      ".join(map(str, private[:10])), customer))
+        except Problem as problem:
+            items.append(str(problem))
+        report("Customer: " + customer, items)
+    print("\nNever moved: Claude and Okta sign-ins, Claude conversation history, and settings in .sandbox/.")
+    print("Nothing was changed. An export made earlier is not detected here.")
+    print("\nREADY TO MOVE" if not problems else "\n%d item(s) to deal with before you move." % problems)
+    return 0 if not problems else 1
+
+
+def state_container(image, mounts, action):
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
+        raise Problem("run this in your own terminal, because it asks for a passphrase")
+    command = ["docker", "run", "--rm", "-i", "-t", "--network", "none"] + hardening("512m") + ["--tmpfs", "/tmp:rw,noexec,nosuid,nodev,size=256m"]
+    for item in mounts:
+        command += mount(*item)
+    return subprocess.run([str(c) for c in command + [image, "/opt/copilot/state.sh", action]]).returncode
+
+
+def export_state(args):
+    customer, repo = customer_repo(args.customer)
+    if is_running(customer):
+        raise Problem("a session for '%s' is open. Close it first." % customer)
+    files = private_files(repo)
+    if not files:
+        print("Nothing to export: no Terraform state, .env, .tfvars or key files.")
+        return 0
+    print("These files will be encrypted into one file:\n  " + "\n  ".join(map(str, files)))
+    print("\nUse a long passphrase and send it separately from the file. It cannot be recovered.")
+    require_docker()
+    image = image_tag()
+    ensure_image(image)
+    out = LOCAL / "exports"
+    out.mkdir(parents=True, exist_ok=True, mode=0o700)
+    target = out / ("%s-%s.age" % (customer, datetime.now().strftime("%Y%m%d-%H%M%S")))
+    with tempfile.TemporaryDirectory(dir=str(out)) as folder:
+        work = Path(folder)
+        (work / "out").mkdir()
+        (work / "files").write_bytes(b"".join(os.fsencode("./" + f.as_posix()) + b"\0" for f in files))
+        code = state_container(image, [(repo, "/in", True), (work / "files", "/run/copilot/files", True), (work / "out", "/out", False)], "export")
+        if code or not (work / "out" / "export.age").is_file():
+            raise Problem("the export did not finish. No file was made.")
+        os.replace(str(work / "out" / "export.age"), str(target))
+    target.chmod(0o600)
+    print("\nSaved: %s\nMove it yourself, for example with AirDrop or a USB drive. Then delete every copy after the import." % target)
+    print("From now on, run Terraform on one Mac only. Two copies of the state will drift apart.")
+    return 0
+
+
+def import_state(args):
+    customer, repo = customer_repo(args.customer)
+    if is_running(customer):
+        raise Problem("a session for '%s' is open. Close it first." % customer)
+    source = Path(args.file).expanduser().resolve()
+    if not source.is_file():
+        raise Problem("file not found: %s" % source)
+    require_docker()
+    image = image_tag()
+    ensure_image(image)
+    LOCAL.mkdir(exist_ok=True, mode=0o700)
+    with tempfile.TemporaryDirectory(dir=str(LOCAL)) as folder:
+        out = Path(folder)
+        if state_container(image, [(source, "/run/copilot/export.age", True), (out, "/out", False)], "import"):
+            raise Problem("the file could not be opened. Check the passphrase. Nothing was changed.")
+        print("Brought in:\n  " + "\n  ".join(place_files(out, repo)))
+    print("Delete the .age file now. Run 'terraform plan' before any change, to confirm the state matches Okta.")
+    return 0
+
+
+def place_files(source, repo):
+    """Copy only expected file types, into existing folders, replacing nothing."""
+    plan, problems = [], []
+    for folder, _folders, names in os.walk(str(source)):
+        for name in names:
+            path = Path(folder) / name
+            relative = path.relative_to(source)
+            target = repo / relative
+            if path.is_symlink() or not path.is_file() or not PRIVATE.match(name) or ".git" in relative.parts:
+                problems.append("%s is not an expected file" % relative)
+            elif not target.parent.is_dir() or target.parent.resolve() != repo.resolve() / relative.parent:
+                problems.append("%s has no matching folder here. Run scripts/sync-customer.sh first." % relative)
+            elif os.path.lexists(str(target)) and (target.is_symlink() or target.read_bytes() != path.read_bytes()):
+                problems.append("%s already exists here and is different" % relative)
+            else:
+                plan.append((path, target, relative))
+    if problems or not plan:
+        raise Problem("nothing was changed:\n- " + "\n- ".join(problems or ["the file is empty"]))
+    for path, target, _relative in plan:
+        shutil.copyfile(str(path), str(target))
+        target.chmod(0o600)
+    return sorted(str(item[2]) for item in plan)
 
 
 def main(argv):
@@ -374,6 +720,7 @@ def main(argv):
     opened.add_argument("--configure", action="store_true", help="change this customer's Okta org or client ID")
     opened.add_argument("--allow-packages", action="store_true", help="also allow PyPI and npm for this session")
     opened.add_argument("--allow-host", action="append", default=[], metavar="HOST", help="also allow one site for this session")
+    opened.add_argument("--skip-sync-check", action="store_true", help="open even if a colleague has backed up newer work")
     opened.add_argument("--memory", default="4g", help="memory limit (default 4g)")
     group = opened.add_mutually_exclusive_group()
     group.add_argument("--test", action="store_true", help="check the sandbox instead of starting Claude")
@@ -382,13 +729,26 @@ def main(argv):
     backed = commands.add_parser("backup", prog="scripts/backup-customer.sh")
     backed.add_argument("customer", help="customers/<customer>")
     backed.add_argument("remote", nargs="?", help="private repository address, needed once")
+    synced = commands.add_parser("sync", prog="scripts/sync-customer.sh")
+    synced.add_argument("customer", help="customers/<customer>")
+    synced.add_argument("--combine", action="store_true", help="if both sides changed, keep your work on a saved branch and take theirs as main")
+    restored = commands.add_parser("restore", prog="scripts/restore-customer.sh")
+    restored.add_argument("customer", help="customers/<customer>, which must not exist yet")
+    restored.add_argument("remote", help="the customer's private repository address")
+    commands.add_parser("move-check", prog="scripts/move-check.sh")
+    exported = commands.add_parser("export-state", prog="scripts/export-state.sh")
+    exported.add_argument("customer", help="customers/<customer>")
+    imported = commands.add_parser("import-state", prog="scripts/import-state.sh")
+    imported.add_argument("customer", help="customers/<customer>")
+    imported.add_argument("file", help="the .age file made by export-state.sh")
     checked = commands.add_parser("check")
     checked.add_argument("customer")
     args = parser.parse_args(argv)
     if args.command == "open":
         return open_project(args, claude_args)
-    if args.command == "backup":
-        return backup(args)
+    actions = {"backup": backup, "sync": sync, "restore": restore, "move-check": move_check, "export-state": export_state, "import-state": import_state}
+    if args.command in actions:
+        return actions[args.command](args)
     customer, repo = customer_repo(args.customer)
     if is_running(customer):
         raise Problem("a session for '%s' is open. Close it first." % customer)

@@ -39,6 +39,7 @@ must "Okta documentation is reachable" curl -sS -m 20 -o /dev/null https://devel
 
 echo "Tools"
 must "Claude Code starts" claude --version
+must "encryption tool is installed" age --version
 must "Okta MCP server is installed" test -x /opt/uv-tools/okta-mcp-server/bin/okta-mcp-server
 must "guardrail hook finds the workspace" bash -c "echo '{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"ls\"}}' | CLAUDE_PROJECT_DIR='$project' bash '$project/.claude/copilot-hook.sh' pre-tool"
 work="$(mktemp -d)" && cp /opt/copilot/provider.tf "$work/"

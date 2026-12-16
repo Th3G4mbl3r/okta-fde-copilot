@@ -48,7 +48,7 @@ You need Git, Python 3.9 or later, Claude Code, and Docker Desktop with Docker E
 ```
 
 1. The first command creates the project. `customers/acme/` is its own Git repository, shared by later Acme projects.
-2. The second builds the container and checks that its limits work. **Do not use it for customer work unless it says PASS.** Run it again after Docker or workspace updates.
+2. The second builds the container and checks that its limits work. **Do not use it for customer work unless it says PASS.** On a new Mac, also follow `docs/first-run-tests.md`. Run it again after Docker or workspace updates.
 3. The third opens Claude Code in that customer's container. The first time, it asks for the Okta org and client ID, then you sign in to Claude and Okta using links.
 
 Files, sign-ins and history are kept when you exit. The container itself is removed.
@@ -78,13 +78,31 @@ Give the address once. Later, leave it out. The script checks the folder for tam
 
 The core repository ignores `customers/`, so pushing it does not back up customer work.
 
-### Restore a customer on another Mac
+### Share a customer: take turns
+
+1. **When you stop:** commit, then run `./scripts/backup-customer.sh customers/acme`.
+2. **When you start:** run `./scripts/sync-customer.sh customers/acme`.
+
+`open-project.sh` refuses to open if it finds newer work online. If both of you changed something, nothing is overwritten. Run `sync-customer.sh --combine` to take theirs as `main` and keep yours on a `saved/...` branch. Then open the project and ask Claude to merge it.
+
+A colleague starts with:
 
 ```bash
-git clone <private-repository-address> customers/acme
-cp templates/githooks/* customers/acme/.git/hooks/
-git -C customers/acme config core.hooksPath .git/hooks
+./scripts/restore-customer.sh customers/acme <private-repository-address>
 ```
+
+Each person uses their own Claude and Okta sign-ins.
+
+### Move to another Mac
+
+1. On the old Mac, run `./scripts/move-check.sh`. It lists what would be left behind and changes nothing.
+2. If a POC must stay live, run `./scripts/export-state.sh customers/acme`. It encrypts Terraform state, `.env`, `.tfvars` and key files into one file in `.sandbox/exports/`. Move that file yourself.
+3. On the new Mac, clone the core repository and run `bash scripts/setup.sh`.
+4. Run `restore-customer.sh` for each customer, then `./scripts/import-state.sh customers/acme <file.age>`.
+5. Follow `docs/first-run-tests.md`.
+6. Run `terraform plan` in the container before changing anything. Then stop using Terraform on the old Mac, and delete every copy of the `.age` file.
+
+**Terraform state does not travel with `backup-customer.sh`.** If you take turns on a POC that is live, the state needs an export each time. Two people changing a live POC often is the point to set up shared state storage.
 
 ### Remove a customer's sign-ins and Claude history
 
@@ -119,3 +137,4 @@ You need Claude Code 2.1.259 or later. For the citation checks alone, use `verif
 
 - `docs/decision-log.md`: why decisions were made, and what else was considered
 - `docs/git-commit-guide.md`: every setup and Git command, in order
+- `docs/first-run-tests.md`: sign-in and reviewer tests with a made-up customer

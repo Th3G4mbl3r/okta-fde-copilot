@@ -17,8 +17,9 @@ git log --oneline
 | Also `feat(core): add official repositories and okta-mcp warning` | 3C |
 | Also `feat(core): add agent claim reviewer and decision log` | 3D |
 | Also `feat(core): run each customer in its own container` | 3E |
+| Also `fix(core): use published Okta versions and fix a waiting test` | 3F |
 
-Each zip holds the full workspace, so later versions include earlier ones. Extracting them in order gives you one commit per version. **To skip the history,** extract only version 6, run step 2, then use the commands in 3F.
+Each zip holds the full workspace, so later versions include earlier ones. Extracting them in order gives you one commit per version. **To skip the history,** extract only version 7, run step 2, then use the commands in 3G.
 
 ## 2. Set up once
 
@@ -161,13 +162,37 @@ Why:
 EOF
 ```
 
-### 3F. Everything in one commit (only if you skipped 3A to 3E)
+### 3F. Version 7 (`okta-copilot-workspace-v7.zip`)
+
+```bash
+git add -- ARCHITECTURE_PLAN.md README.md docs/decision-log.md docs/first-run-tests.md docs/git-commit-guide.md sandbox/Dockerfile sandbox/self_test.sh sandbox/state.sh scripts/export-state.sh scripts/import-state.sh scripts/move-check.sh scripts/restore-customer.sh scripts/sandbox.py scripts/sync-customer.sh templates/CLAUDE.md tests/test_sharing.py
+git diff --cached --stat
+git commit -F - <<'EOF'
+feat(core): share and move customers between Macs
+
+What changed:
+- Added sync-customer.sh so colleagues can take turns on a customer
+- Added restore-customer.sh to set up a customer on another Mac
+- Added move-check.sh to list what a move would leave behind
+- Added encrypted export and import of Terraform state and secrets
+- Made open-project.sh stop if newer work is online
+- Included the Okta Terraform provider for both Mac types
+- Added a first-run test guide for sign-ins and the claim reviewer
+
+Why:
+- Let a colleague continue a customer without overwriting work
+- Keep live POCs working through a move
+- Check sign-ins and the reviewer before real customer work
+EOF
+```
+
+### 3G. Everything in one commit (only if you skipped 3A to 3F)
 
 ```bash
 git add -- .copilot-root .gitignore .claude ARCHITECTURE_PLAN.md CLAUDE.md README.md docs sandbox scripts templates tests
 git diff --cached --stat
 git commit -F - <<'EOF'
-feat(core): set up Okta AI SE Copilot workspace version 6
+feat(core): set up Okta AI SE Copilot workspace version 7
 
 What changed:
 - Added the core workspace: rules, templates, skills, scripts and hooks
@@ -222,6 +247,12 @@ Back up each customer to its **own** private repository. Give the address the fi
 ./scripts/backup-customer.sh customers/<customer>
 ```
 
+To bring in a colleague's work before you start:
+
+```bash
+./scripts/sync-customer.sh customers/<customer>
+```
+
 Claude commits each gate as it works. To commit by hand, open a shell in the container:
 
 ```bash
@@ -255,6 +286,7 @@ Commit `claim-review.json` with the document it covers.
 | `subject must be` or `body needs` | Fix the message to match the format above |
 | `customer files belong in the customer's own repository` | Run `git restore --staged <file>`, then commit in the customer's container (section 6) |
 | `It may have been tampered with` | Do not use Git in that folder. Keep the message, and compare with the copy in `.sandbox/backups/` |
+| `newer work online` | Run `./scripts/sync-customer.sh customers/<customer>` |
 | `copilot guardrails not found` | Keep customer repositories under `customers/`, or set `OKTA_COPILOT_ROOT` |
 
 Do not use `--no-verify` to get past a block.
