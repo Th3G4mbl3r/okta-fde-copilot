@@ -9,8 +9,8 @@
 
 Add --strict to treat uncited technical statements as errors, not warnings.
 
-What this cannot do: decide whether a page really supports a claim. Use --review
-and have a person compare each claim with its source.
+What this cannot do: decide whether a page really supports a claim.
+review_claims.py does that. It runs this audit first.
 """
 
 import argparse
@@ -168,35 +168,40 @@ def urls_in(text, definitions):
     return found
 
 
+def split_definitions(text):
+    """Separate [label]: url lines from the body, keeping line numbers."""
+    pattern = r"(?m)^[ \t]*\[([^\]\n]+)\]:[ \t]*<?(https?://[^\s>]+)>?.*$"
+    definitions = {match.group(1).lower(): match.group(2) for match in re.finditer(pattern, text)}
+    return definitions, re.sub(pattern, "", text)
+
+
 def blocks_of(text):
-    """Yield (line number, section, block) for paragraphs, bullets and rows."""
-    section, start, lines = "", 0, []
+    """Yield (first line, section, block, last line) for paragraphs, bullets and rows."""
+    section, start, last, lines = "", 0, 0, []
     for number, line in enumerate(text.splitlines() + [""], 1):
         stripped = line.strip()
         heading = re.match(r"^#{1,6}\s+(.*)", stripped)
         starts_item = re.match(r"^(?:[-*+]|\d+[.)])\s|^\|", stripped)
         if (not stripped or heading or starts_item) and lines:
-            yield start, section, " ".join(lines)
+            yield start, section, " ".join(lines), last
             lines = []
         if heading:
             section = heading.group(1)
-            yield number, section, ""
+            yield number, section, "", number
         elif stripped and not re.match(r"^\|?[\s:|-]+\|?$", stripped):
             if not lines:
                 start = number
+            last = number
             lines.append(stripped)
 
 
 def audit_document(path, registry, trusted, strict, report):
     text = strip_code(Path(path).read_text(encoding="utf-8"))
-    definitions = {}
-    for match in re.finditer(r"(?m)^\s*\[([^\]]+)\]:\s*<?(https?://[^\s>]+)>?.*$", text):
-        definitions[match.group(1).lower()] = match.group(2)
-    body = re.sub(r"(?m)^\s*\[[^\]]+\]:\s*<?https?://.*$", "", text)
+    definitions, body = split_definitions(text)
 
     cited, uses, sections = [], [], {}
     previous_row = False
-    for line, section, block in blocks_of(body):
+    for line, section, block, _last in blocks_of(body):
         state = sections.setdefault(section, {"line": line, "technical": False, "cited": False})
         if not block:
             previous_row = False

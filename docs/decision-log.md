@@ -1,0 +1,172 @@
+# Decision Log
+
+Why this workspace is the way it is: what was asked, what was decided, which alternatives were considered, and what was later replaced.
+
+- **`ARCHITECTURE_PLAN.md`** says how the system works now. **This file** says how it got there.
+- **Started:** 2026-12-15, reconstructed the same day from the full Claude conversation. Claude had not been keeping this log until the user asked for it.
+- **Rules:** Add an entry for every design decision. Never rewrite an old entry to match a new one: mark it **Superseded** and link to its replacement. Keep customer names and details out; those belong in that project's `adr.md`.
+
+**Who decided:** *User* means the user asked for it or chose it. *Claude, accepted* means Claude proposed it and the user told Claude to go ahead. *Claude* means Claude chose it while building and the user has not commented on it. *Gemini* means it came from the original documents.
+
+---
+
+## 1. How the conversation went
+
+| # | The user asked for | What happened |
+| :--- | :--- | :--- |
+| 1 | Read only the three Gemini documents, explain each, summarise the goal, draw a Mermaid diagram, recommend next steps, and save it all in a new Markdown document | Claude wrote the handover brief. It concluded that the documents only partly explain the Gemini conversation, because they leave out the original request, most rejected options and any test evidence. |
+| 2 | "why only 3 files? i shared a lot more" | Only three had arrived. The user sent 15 more. Claude tested the scripts and found defects (section 4). |
+| 3 | The four missing files are "genuinely missing". Make SPIFFE, MCP, ID-JAG, OAuth and other RFC sources available by default. "I want every customer to have their own repo." Fix the scripts. | Version 2 |
+| 4 | Four questions, with no changes: how to get a real sandbox, whether to include official Git repositories, whether an agent can check claim support, and whether `okta-mcp-server` is current | Answered. Claude listed four next steps. |
+| 5 | Do steps 2 and 3 first. Give more pros, cons and options for step 1, the agent reviewer. | Version 3 (repositories, pinned links, `okta-mcp` warning), plus four reviewer options |
+| 6 | Capture all decisions and alternatives. Create a separate Git document. Build reviewer option B. Give sandbox options in the same format. | Version 4, including this file |
+
+---
+
+## 2. Decisions inherited from Gemini
+
+Only the reasons written in Gemini's plan are known. **Where a column says "not recorded", nobody has guessed.** The user can fill these in from the Gemini conversation.
+
+| ID | Decision | Recorded reason | Alternatives recorded | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| G1 | Use Claude Code CLI and Claude Desktop | They already handle planning, context and files, while Okta enforces authorization externally | Building a custom agent harness (rejected) | Active |
+| G2 | IDEs are for manual coding and review only | Not recorded | Not recorded | Active |
+| G3 | No hardcoded root path; flexible project nesting | Keep folder names and hierarchy flexible | A fixed `customer/project` depth (rejected) | Narrowed by D3 |
+| G4 | Separate skill files loaded through a router | Stop one stack's syntax leaking into another | One large prompt (rejected) | Active |
+| G5 | Every claim cites a registered page that returns HTTP 200, from Okta or an IETF RFC | Guarantee reachable official sources | Not recorded | Superseded in part by D4, D5 and D9 |
+| G6 | One Git repository for everything, with every change committed | Complete audit trail | Not recorded | Single repository superseded by D3; committing every change is still active |
+| G7 | Customer work stays separate from the Second Brain; only sanitised lessons are exported | Not recorded | Not recorded | Active; Second Brain format still pending |
+
+---
+
+## 3. Decisions made with Claude
+
+### D1. Audit before building further
+- **Decided by:** Claude, accepted.
+- **Context:** Gemini's plan marked almost everything complete, and named Second Brain alignment as the only remaining item.
+- **Options:** (a) finish the Second Brain first, as the plan suggested; (b) audit and test what exists first.
+- **Chosen:** (b). Later work would otherwise rest on untested parts.
+- **Result:** Testing found real defects, and four files marked complete did not exist.
+
+### D2. Write the missing files instead of leaving gaps
+- **Decided by:** Claude, after the user confirmed they did not exist.
+- **Context:** `.gitignore`, `.copilot-root`, `.claude/settings.json` and `copilot_hooks.py` were missing. Claude first suggested that macOS Finder might be hiding them. That was wrong.
+- **Chosen:** Write them from the plan's description. The README's first commit would have failed without them, and nothing would have blocked secrets.
+
+### D3. One Git repository per customer
+- **Decided by:** User.
+- **Why:** Claude pointed out that one shared history exposes every customer to anyone given access.
+- **Options for the layout:** (a) one repository per customer, inside the workspace but ignored by the core repository; (b) one repository per project; (c) customer folders outside the workspace; (d) Git submodules.
+- **Chosen:** (a). It matches the request, keeps shared templates and scripts easy to find, and lets one customer have several projects.
+- **Note:** Claude chose (a) without presenting (b) to (d) at the time. They are recorded here so they can be revisited.
+- **Consequences:** Paths must be `customers/<customer>/<project>`. No remote is added, so each repository needs its own private backup.
+
+### D4. Wider trusted sources and a default catalog
+- **Decided by:** User asked for the sources. Claude designed the mechanism.
+- **Why:** The old list excluded SPIFFE and MCP. ID-JAG and CIMD are IETF drafts, not RFCs, so they were excluded too.
+- **Options:** (a) no host restriction; (b) a fixed list inside the script; (c) a separate list file plus a catalog copied into each project.
+- **Chosen:** (c). The list can be reviewed and changed without editing code, and each project keeps its own record.
+- **Safeguards:** Drafts must be called drafts. Entries nobody has read are `title-only` and cannot be cited.
+
+### D5. Be honest about what the citation checker proves
+- **Decided by:** Claude.
+- **Why:** A working link does not show that the page supports the claim.
+- **Chosen:** The checker covers format, trusted hosts, missing citations, drafts and redirects. Claim support was left to a person using `--review`.
+- **Status:** The manual `--review` step is **superseded by D9**.
+
+### D6. Install guardrails wherever a session starts
+- **Decided by:** Claude.
+- **Why:** Claude Code reads `.claude/settings.json` from the folder where it starts. Hooks only at the root would never have run inside a project.
+- **Options:** (a) always start at the root; (b) user-wide settings; (c) copy settings to every customer and project, with one shared hook script.
+- **Chosen:** (c). (a) weakens customer separation, and (b) would affect unrelated work on the same Mac.
+- **Also:** Git's own hooks check commits made by people as well as by Claude.
+- **Limit:** These are guardrails, not a sandbox. See O1.
+
+### D7. Official repositories as supporting sources only
+- **Decided by:** User raised it. Claude, accepted.
+- **Options:** (a) leave repositories out; (b) treat them as equal to specifications; (c) use them for behaviour only.
+- **Chosen:** (c). A repository can contain unpublished edits. Links must name a commit or version tag, because a branch can change after the claim is checked.
+
+### D8. Warn, do not block, when `okta-mcp` is the only stack
+- **Decided by:** Claude, accepted.
+- **Why:** `okta-mcp-server` 1.1.8 (the latest version on 2026-12-15) has no authorization server tools.
+- **Options:** (a) do nothing; (b) warn; (c) refuse to create the project.
+- **Chosen:** (b). Using it alone is still valid for inspecting apps, users and policies. Claude must stop at Gate 3 if the POC needs an authorization server.
+
+### D9. A separate agent checks claim support (option B)
+- **Decided by:** User chose option B, including the settings Claude recommended.
+- **Options:**
+
+| Option | For | Against |
+| :--- | :--- | :--- |
+| A. Subagent in the same session | Simplest; uses the subscription | Can be forgotten; the writer controls what the reviewer sees |
+| **B. Script runs `claude -p` (chosen)** | Runs the same way every time; fresh reviewer; can use the subscription | Uses plan limits; depends on CLI behaviour |
+| C. Claude API with citations | Strongest evidence; independent of Claude Code | Needs an API key; more code |
+| D. Claude Code agent hook | Little code | Experimental; could run on every edit |
+
+- **Settings chosen:** Run at Gates 2 and 5. Block unsupported claims. Send "partly supported" and "cannot tell" to a person. Use one reviewer.
+- **Added while building (Claude):**
+  - The reviewer has no tools, and loads no project files or personal instructions.
+  - The script rejects any "supported" verdict whose quote is not on the page.
+  - A person can accept a claim, including one the reviewer called unsupported, because the reviewer can be wrong. This needs a typed reason in a terminal, and Claude is blocked from doing it.
+  - An acceptance stops applying if the claim or the page changes.
+  - API keys are removed from the reviewer's environment by default, because `claude -p` would otherwise use one and bill it.
+- **Main risk:** It can confidently approve a wrong claim. The 20-claim benchmark tests for this, but has **not yet been run with a real model**.
+- **Revisit if:** the benchmark approves any wrong claim. Then try a stronger model, a second reviewer, or option C.
+
+### D10. Keep this log and a Git guide
+- **Decided by:** User.
+- **Why:** The same gap was criticised in Gemini's documents.
+- **Chosen:** Two separate files. This one records reasons. `git-commit-guide.md` records commands.
+
+---
+
+## 4. Findings that changed the design
+
+| Finding | Evidence | Led to |
+| :--- | :--- | :--- |
+| The citation checker passed a false, uncited claim, non-Okta sites and redirects to unrelated pages | Tested | Rewrite, D5 |
+| The scaffolder committed unrelated staged files, accepted misspelled stacks and could write outside the workspace | Tested | Rewrite, D3 |
+| `git diff` does not show new files, so the secret check could miss them | Tested | Review after staging; `pre-commit` scan |
+| Root-only hooks do not run in projects | Claude Code documentation | D6 |
+| The Okta MCP skill relied on tools that do not exist | `okta-mcp-server` source | D8 |
+| Okta's Node SDK 8.4.0 can manage AI agents; Python SDK 3.4.7 and Terraform provider 8.1.0 cannot | Source code at those versions | Note in `stack-router.md` |
+| MCP has a stable extension that applies the ID-JAG draft | `ext-auth` repository | Added to the catalog |
+
+---
+
+## 5. Open decisions
+
+| ID | Question | Current thinking |
+| :--- | :--- | :--- |
+| O1 | Which sandbox to use | Options: built-in `/sandbox`, sandbox runtime, one container per customer, or a virtual machine. Claude recommends one container per customer. **The user has not chosen.** |
+| O2 | Second Brain format | Needs the folder path, one or two sanitised notes, frontmatter keys and linking style |
+| O3 | Where customer repositories are backed up | Not decided. Each needs its own private remote, and employer policy may apply |
+| O4 | Reasons missing from Gemini's decisions | Only the user can supply these, from the Gemini conversation |
+
+---
+
+## 6. What has not been proven
+
+- Nothing has been run on the user's Mac. Claude's attempt to test with older Bash and Python versions was blocked by its permission system, so only static checks were done.
+- The hooks have been tested with simulated events, not in a live Claude Code session.
+- The reviewer's command was tested with the real CLI against a stand-in server. No real model has judged a claim yet.
+- Catalog links outside GitHub have not been checked by the script.
+- 41 of the 69 catalog entries are `title-only`.
+- No customer project, real or fictional, has been taken through all the gates.
+
+---
+
+## Template for new entries
+
+```text
+### D<number>. <Decision>
+- **Date:**
+- **Decided by:** User | Claude, accepted | Claude
+- **Context:** what prompted it
+- **Options:** (a) ...; (b) ...
+- **Chosen:** which one, and why the others were not
+- **Consequences / risks:**
+- **Supersedes:** earlier entry, if any
+- **Revisit if:**
+```

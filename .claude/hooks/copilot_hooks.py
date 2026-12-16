@@ -132,6 +132,11 @@ def check_bash(command, start, own):
         block("the Git hook location cannot be changed by the AI.")
     if re.search(r"\bgit\b[^|;&\n]*\badd\b[^|;&\n]*\s(?:-f|--force)\b", command):
         block("forced staging bypasses .gitignore.")
+    if re.search(r"review_claims\.py\b[^|;&\n]*\s--accept\b", command):
+        block("only a person may accept a claim. Show the user the claim and its source, then ask them to run --accept in their own terminal.")
+    for part in re.split(r"[;&|\n]+", command):
+        if "claim-review.json" in part and (">" in part or not re.match(r"\s*(?:git|cat|head|tail|jq|grep|ls|wc)\s", part)):
+            block("claim-review.json is written only by review_claims.py.")
     secret = find_secret(command)
     if secret:
         block("the command contains a " + secret + ". Load it from an environment variable.")
@@ -169,6 +174,8 @@ def pre_tool(event, start):
                 block("searching this folder would include other customers. Search inside your own project or templates/.")
         if writing and not own and owner:
             block("start Claude Code inside the customer project to edit its files.")
+        if writing and target.name == "claim-review.json":
+            block("claim-review.json is written only by review_claims.py.")
         if writing and is_secret_file(target):
             block(target.name + " is a secret file. Write a .example version with placeholders.")
     if writing:

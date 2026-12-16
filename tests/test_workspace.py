@@ -2,9 +2,13 @@
 
 Everything runs in a temporary copy. No internet, Okta tenant or Claude needed.
 """
+import contextlib
+import importlib
 import importlib.util
+import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -187,10 +191,13 @@ class ClaudeHooks(Base):
 
     def test_bash_rules(self):
         for command in ("git add -A", "git add .", "git -C x add --all", "git commit --no-verify -m x", "git commit -nm x", "git commit -am x",
-                        "git add -f .env", "git config core.hooksPath /dev/null", "curl -H 'Authorization: SSWS " + FAKE_TOKEN + "'",
+                        "git add -f .env", "git config core.hooksPath /dev/null",
+                        "python3 ../../../scripts/review_claims.py --accept abc adr.md references.json", "echo {} > claim-review.json",
+                        "sed -i s/a/b/ claim-review.json", "cd . && rm claim-review.json", "curl -H 'Authorization: SSWS " + FAKE_TOKEN + "'",
                         "cat ../../globex/two/adr.md", "cat " + str(self.globex).replace(" ", "\\ ") + "/adr.md", "ls " + '"' + str(self.globex) + '"'):
             self.assertEqual(self.tool("Bash", command=command), 2, command)
-        for command in ("git add -- adr.md", "git add ./adr.md", "git commit -F - -- adr.md", "git commit -m 'docs: an example'", "npm test", "git diff --name-only"):
+        for command in ("git add -- adr.md", "git add ./adr.md", "git commit -F - -- adr.md", "git commit -m 'docs: an example'", "npm test", "python3 ../../../scripts/review_claims.py adr.md references.json",
+                        "git add -- adr.md claim-review.json", "cat claim-review.json", "git diff --name-only"):
             self.assertEqual(self.tool("Bash", command=command), 0, command)
 
     def test_file_rules(self):
@@ -199,6 +206,7 @@ class ClaudeHooks(Base):
         self.assertEqual(self.tool("Read", file_path=str(self.globex / "adr.md")), 2)
         self.assertEqual(self.tool("Read", file_path="../../globex/two/adr.md"), 2)
         self.assertEqual(self.tool("Grep", pattern="x", path=str(self.root)), 2)
+        self.assertEqual(self.tool("Write", file_path=str(self.acme / "claim-review.json"), content="{}"), 2)
         self.assertEqual(self.tool("Write", file_path=str(self.acme / "poc/.env"), content="x"), 2)
         self.assertEqual(self.tool("Write", file_path=str(self.acme / "poc/.env.example"), content="A=<your-value>"), 0)
         self.assertEqual(self.tool("Write", file_path=str(self.acme / "poc/a.py"), content=FAKE_TOKEN), 2)
@@ -335,6 +343,163 @@ class Citations(Base):
         urls = " ".join(item["url"] for item in self.refs)
         for needed in ("rfc8693", "rfc9728", "identity-assertion", "client-id-metadata", "JWT-SVID", "modelcontextprotocol.io", "openid-connect-core"):
             self.assertIn(needed, urls)
+
+
+PAGE = "The exp claim MUST be set, and validators MUST reject tokens without this claim. " + "Filler text for the page. " * 30
+REAL = "validators MUST reject tokens without this claim"
+
+
+class Reviewer(Base):
+    """Uses a fake 'claude' command and fake pages: no account or internet."""
+
+    def setUp(self):
+        super().setUp()
+        sys.path.insert(0, str(self.root / "scripts"))
+        self.addCleanup(sys.path.remove, str(self.root / "scripts"))
+        for name in ("verify_citations", "review_claims"):
+            sys.modules.pop(name, None)
+            self.addCleanup(sys.modules.pop, name, None)
+        self.module = importlib.import_module("review_claims")
+        self.page = PAGE
+        self.module.page_text = lambda url, trusted: (self.page, None)
+        self.project = self.tmp / "project"
+        self.project.mkdir()
+        self.doc, self.refs = self.project / "adr.md", self.project / "references.json"
+        shutil.copy(str(self.root / "templates/standards-catalog.json"), str(self.refs))
+        self.doc.write_text("# A\n\nIntro text.\n\nOkta requires `exp` ([XAA](%s)).\n" % OKTA)
+        binary = self.tmp / "bin"
+        binary.mkdir()
+        fake = binary / "claude"
+        fake.write_text("#!%s\n" % sys.executable + """import json, os, re, sys
+text = sys.stdin.read()
+here = os.path.dirname(os.path.abspath(__file__))
+json.dump({"argv": sys.argv[1:], "input": text, "key": os.environ.get("ANTHROPIC_API_KEY"), "cwd": os.listdir(".")}, open(here + "/call.json", "w"))
+open(here + "/count", "a").write("x")
+plan = json.load(open(here + "/plan.json"))
+if plan.get("raw") is not None:
+    print(plan["raw"]); sys.exit(plan.get("exit", 0))
+ids = re.findall(r'"id": "([0-9a-z]+)"', text.split("Page text")[0])
+print(json.dumps({"structured_output": {"results": [dict(plan["result"], id=i) for i in ids]}}))
+""")
+        fake.chmod(0o755)
+        self.bin = binary
+        old = dict(os.environ)
+        self.addCleanup(lambda: (os.environ.clear(), os.environ.update(old)))
+        os.environ["PATH"] = str(binary) + os.pathsep + os.environ["PATH"]
+        os.environ["ANTHROPIC_API_KEY"] = "dummy"
+
+    def plan(self, verdict="supported", quote=REAL, **other):
+        (self.bin / "plan.json").write_text(json.dumps(dict({"result": {"verdict": verdict, "quote": quote, "reason": "r"}}, **other)))
+
+    def review(self, *flags):
+        old, out = sys.argv, io.StringIO()
+        sys.argv = ["review_claims.py", "--skip-links"] + list(flags) + [str(self.doc), str(self.refs)]
+        try:
+            with contextlib.redirect_stdout(out):
+                try:
+                    code = self.module.main()
+                except self.module.ReviewerError as exc:
+                    code = "error: %s" % exc
+        finally:
+            sys.argv = old
+        return code, out.getvalue()
+
+    def calls(self):
+        return len((self.bin / "count").read_text()) if (self.bin / "count").exists() else 0
+
+    def record(self):
+        return json.loads((self.project / "claim-review.json").read_text())
+
+    def test_supported_claim_passes_and_is_cached(self):
+        self.plan()
+        self.assertEqual(self.review()[0], 0)
+        call = json.loads((self.bin / "call.json").read_text())
+        self.assertIsNone(call["key"])
+        self.assertEqual(call["cwd"], [])
+        self.assertIn("--restricted", call["argv"])
+        self.assertEqual(call["argv"][call["argv"].index("--tools") + 1], "")
+        self.assertIn("Okta requires `exp`", call["input"])
+        self.assertIn("Intro text.", call["input"])
+        self.assertEqual(self.review()[0], 0)
+        self.assertEqual(self.calls(), 1)
+        self.page = PAGE + "changed"
+        self.review()
+        self.assertEqual(self.calls(), 2)
+        self.doc.write_text(self.doc.read_text().replace("requires", "always requires"))
+        self.review("--use-api-key")
+        self.assertEqual(self.calls(), 3)
+        self.assertEqual(json.loads((self.bin / "call.json").read_text())["key"], "dummy")
+
+    def test_other_verdicts_do_not_pass(self):
+        for verdict, quote, expected in (("unsupported", "", 1), ("partly_supported", REAL, 3), ("cannot_tell", "", 3),
+                                         ("supported", "this sentence was invented by the model", 3), ("supported", "", 3), ("supported", "the exp", 3)):
+            self.plan(verdict, quote)
+            self.assertEqual(self.review("--recheck")[0], expected, (verdict, quote))
+
+    def test_broken_reviewer_fails_closed(self):
+        for raw, code in (("not json", 0), ("{}", 0), ('{"is_error": true, "result": "login"}', 0), ('{"structured_output": {"results": []}}', 0), ("{}", 1)):
+            self.plan(raw=raw, exit=code)
+            self.assertNotEqual(self.review("--recheck")[0], 0, raw)
+        (self.bin / "claude").unlink()
+        os.environ["PATH"] = str(self.bin)
+        self.assertNotEqual(self.review("--recheck")[0], 0)
+
+    def test_failed_audit_stops_before_review(self):
+        self.plan()
+        self.doc.write_text("# A\n\nOkta [x](https://blog.example.com/x).\n")
+        self.assertEqual(self.review()[0], 1)
+        self.assertEqual(self.calls(), 0)
+
+    def test_person_accepts_only_this_claim_and_page(self):
+        self.plan("partly_supported")
+        self.assertEqual(self.review()[0], 3)
+        claim = self.record()["reviews"][0]["claim_id"]
+        self.assertIn("own terminal", self.review("--accept", claim)[0])
+        self.module.confirm_by_person = lambda claim, rows: {"by": "tester", "note": "checked section 3"}
+        self.assertEqual(self.review("--accept", claim)[0], 0)
+        self.assertEqual(self.record()["decisions"][0]["by"], "tester")
+        self.assertEqual(self.review()[0], 0)
+        self.page = PAGE + "changed"
+        self.assertEqual(self.review()[0], 3)
+
+    def test_mixed_sources_need_a_person(self):
+        self.assertEqual(self.module.combine(["supported", "unsupported"]), "person")
+        self.assertEqual(self.module.combine(["unsupported", "unsupported"]), "unsupported")
+        self.assertEqual(self.module.combine([]), "person")
+
+    def test_claims_keep_original_text_and_lines(self):
+        self.doc.write_text("# A\n\n\n[1]: %s\n\nUse `aud` here [x][1].\n\n| Need | Why |\n| --- | --- |\n| Token | Set `iss` ([x](%s)) |\n\n## References\n\n- [x](%s)\n" % (OKTA, OKTA, OKTA))
+        claims = self.module.collect_claims(self.doc)
+        self.assertEqual([(c["line"], c["claim"][:9]) for c in claims], [(6, "Use `aud`"), (10, "| Token |")])
+        self.assertEqual(claims[1]["context"]["table_header"], "| Need | Why |")
+
+    def test_github_links_and_html(self):
+        read = self.module.readable_url
+        self.assertEqual(read("https://github.com/o/r/blob/abc/d/e.md#x"), "https://raw.githubusercontent.com/o/r/abc/d/e.md")
+        self.assertEqual(read("https://github.com/o/r/tree/abc"), "https://raw.githubusercontent.com/o/r/abc/README.md")
+        self.assertIsNone(read("https://github.com/o/r/releases/tag/v1.0"))
+        extractor = self.module.TextExtractor()
+        extractor.feed("<p>A &amp; B</p><script>hidden</script><p>C</p>")
+        self.assertEqual("".join(extractor.parts).split(), ["A", "&", "B", "C"])
+
+    def test_benchmark_file(self):
+        items = json.loads((self.root / "tests/reviewer_benchmark.json").read_text())
+        self.assertEqual(len(items), 20)
+        self.assertTrue({"supported", "partly_supported", "unsupported"} == {i["expected"] for i in items})
+        self.plan()  # Approving everything must fail the benchmark.
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(self.module.benchmark("x", False, []), 1)
+
+
+class Documents(Base):
+    def test_commit_messages_in_the_guide_are_accepted(self):
+        guide = (SOURCE / "docs/git-commit-guide.md").read_text(encoding="utf-8")
+        messages = re.findall(r"<<'EOF'\n(.*?)\n[ ]*EOF", guide, re.S)
+        self.assertGreaterEqual(len(messages), 3)
+        for message in messages:
+            path = self.tmp / "message"
+            path.write_text(message.replace("<project>", "demo") + "\n")
+            self.ok(self.run_(sys.executable, ".claude/hooks/copilot_hooks.py", "commit-msg", path))
 
 
 if __name__ == "__main__":

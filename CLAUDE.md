@@ -9,6 +9,8 @@ You are working inside the root repository (`<COPILOT_ROOT>`) of the **Okta AI S
 - This file governs the **core repository**: everything under `<COPILOT_ROOT>` except `customers/`.
 - Claude Code also loads it inside customer projects. There, the project's own `CLAUDE.md` governs customer work, and commits go to that customer's repository with the project slug as scope.
 
+- Read `./docs/decision-log.md` before changing a design decision, so that you know which options were already rejected and why.
+
 ## 2. Mandatory Git Version Control (Root & Core Files)
 - Every time you create, update, or delete any file in this repository—including `./README.md`, `./tests/**`, `./docs/**`, `./ARCHITECTURE_PLAN.md`, `./CLAUDE.md`, `./.gitignore`, `./.claude/**`, `./templates/**`, or `./scripts/**`—you MUST immediately follow `./templates/skills/git-committer.md` and create an atomic Git commit before ending your response.
 - Stage only the specific files modified in your turn (`git add <file1> <file2>`). Never use `git add -A`, `git add .` or `git commit -a`.
@@ -22,3 +24,10 @@ You are working inside the root repository (`<COPILOT_ROOT>`) of the **Okta AI S
 ## 4. Testing Core Changes
 - After changing `scripts/`, `.claude/`, `templates/githooks/`, `templates/claude-dir/`, the schema or the trusted sources, run `python3 -m unittest discover -s tests`. Do not commit if it fails.
 - Keep `.claude/settings.json`, `.claude/copilot-hook.sh` and `.claude/skills/` identical to `templates/claude-dir/`.
+
+## 5. Keeping the Record (MANDATORY)
+- **Every design decision** gets an entry in `./docs/decision-log.md` in the same commit: who decided, the options, the reason and the risks. Include decisions you make yourself while building.
+- Never rewrite or delete an old entry. Mark it superseded and link to the new one.
+- If a reason is unknown, write "not recorded". Never invent one.
+- When you hand the user Git commands to run, add them to `./docs/git-commit-guide.md`.
+- If you change the reviewer's prompt or rules, raise `REVIEWER_VERSION` and ask the user to run `python3 scripts/review_claims.py --benchmark`.

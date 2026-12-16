@@ -54,7 +54,7 @@ This workspace provides a structured, citation-enforced, Git-audited engineering
    - **Decision:** `templates/trusted-sources.json` lists the allowed hosts: Okta, RFC Editor, IETF Datatracker, IETF OAuth working group repositories, OpenID Foundation, MCP, SPIFFE, IANA, OASIS SAML and the Okta Terraform provider. Every new project starts with `templates/standards-catalog.json` as its `references.json`.
    - **Rationale:** The original list excluded SPIFFE and MCP. It also excluded ID-JAG and CIMD, which are IETF Internet-Drafts and not RFCs.
    - **Repositories:** Official repositories are supporting evidence for behaviour, not requirements. Their links are pinned to a commit or version tag.
-   - **Safeguards:** Drafts must be called drafts where they are cited. `title-only` entries cannot be cited until someone reads the source. A person compares claims with sources using `--review`, because no script can judge support.
+   - **Safeguards:** Drafts must be called drafts where they are cited. `title-only` entries cannot be cited until someone reads the source. A separate agent compares claims with sources (decision 11). **Superseded:** the manual `--review` step.
 9. **One Git Repository Per Customer (2026-12-15):**
    - **Decision:** `<COPILOT_ROOT>` is the core repository and ignores `customers/`. Each `customers/<customer>/` folder is an independent repository that can hold several projects. `new-project.sh` creates it. No remote is added automatically.
    - **Rationale:** Sharing, archiving or deleting one customer's work must not expose or affect another's history.
@@ -63,6 +63,11 @@ This workspace provides a structured, citation-enforced, Git-audited engineering
     - **Decision:** The core root, each customer repository and each project get `.claude/settings.json` and a small launcher. The launcher runs the one shared `copilot_hooks.py`. Each repository also gets Git `pre-commit` and `commit-msg` hooks.
     - **Rationale:** Claude Code reads the shared `.claude/settings.json` from the session's starting folder ([documentation](https://code.claude.com/docs/en/settings)). Root-only hooks would never have run inside a project. Git hooks also cover commits made by people.
     - **Limit:** These are guardrails, not a sandbox. Shell commands can be written in ways pattern matching cannot detect.
+11. **A Separate Agent Reviews Claim Support (2026-12-15):**
+    - **Decision:** At Gates 2 and 5, `scripts/review_claims.py` gives each cited page and its claims to a fresh `claude -p` process with no tools. Unsupported claims block the gate. Uncertain ones go to a person.
+    - **Rationale:** A reachable page is not proof of support, and the agent that wrote a claim should not be the one to check it.
+    - **Safeguards:** Quotes must appear on the page. Only a person can accept an exception. Results are committed in `claim-review.json`.
+    - **Limit:** The reviewer can be wrong. Score it with `--benchmark` before relying on it.
 
 ---
 
@@ -80,7 +85,10 @@ This workspace provides a structured, citation-enforced, Git-audited engineering
 ├── CLAUDE.md                          # Core repository AI instructions
 ├── ARCHITECTURE_PLAN.md               # This master specification
 ├── README.md                          # Setup guide
-├── docs/handover-brief.md             # Audit of the original Gemini workspace
+├── docs/
+│   ├── decision-log.md                # Why decisions were made, and alternatives
+│   ├── git-commit-guide.md            # Setup and Git commands, in order
+│   └── handover-brief.md              # Audit of the original Gemini workspace
 ├── templates/
 │   ├── CLAUDE.md                      # Project AI instructions
 │   ├── discovery.md, adr.md           # Project starter documents
@@ -97,8 +105,9 @@ This workspace provides a structured, citation-enforced, Git-audited engineering
 ├── scripts/
 │   ├── setup.sh                       # Prepares the core repository
 │   ├── new-project.sh                 # Creates customer repositories and projects
-│   └── verify_citations.py            # Citation audit
-├── tests/test_workspace.py            # Automated tests for scripts and hooks
+│   ├── verify_citations.py            # Citation audit
+│   └── review_claims.py               # Agent review of claim support
+├── tests/                             # Automated tests and the reviewer benchmark
 └── customers/                         # Ignored by the core repository
     └── <customer>/                    # SEPARATE Git repository for this customer
         ├── .gitignore, .claude/
@@ -108,6 +117,7 @@ This workspace provides a structured, citation-enforced, Git-audited engineering
             ├── discovery.md
             ├── references.json
             ├── adr.md                 # Includes the Gate 2 approval record
+            ├── claim-review.json      # Reviewer results and human decisions
             ├── poc/
             └── handoff-guide.md
 ```
@@ -154,6 +164,7 @@ Every AI assistant operating anywhere inside `<COPILOT_ROOT>` MUST obey these Gi
    - Perform Docs-First lookup against the hosts in `templates/trusted-sources.json`.
    - Populate `references.json` and write `adr.md` explaining *why* each standard/flow was selected, with inline Markdown citations.
    - **Git Checkpoint:** Commit `references.json` and `adr.md` (`docs(<project-slug>): add verified references and architecture decision record`).
+   - Run `scripts/review_claims.py` on `adr.md` (decision 11).
    - **Human Gate:** Pause and obtain explicit user confirmation before writing POC code. Record it in the Approval section of `adr.md` and commit it.
 4. **Phase 3 — Stack-Specific POC Implementation (Gate 3):**
    - Read `templates/skills/stack-router.md` and load only the skill(s) matching `provisioning_stack` in `discovery.md`.
@@ -165,7 +176,7 @@ Every AI assistant operating anywhere inside `<COPILOT_ROOT>` MUST obey these Gi
    - **Git Checkpoint:** Commit `./handoff-guide.md` (`docs(<project-slug>): generate customer implementation handoff guide`).
 6. **Phase 5 — Deterministic Verification (Gate 5):**
    - Run `python3 <COPILOT_ROOT>/scripts/verify_citations.py ./handoff-guide.md ./references.json` after the guide is complete. The `PostToolUse` hook runs the same audit without fetching links after each edit to `adr.md`, `handoff-guide.md` or `references.json`.
-   - Run it with `--review` and have a person compare each claim with its source.
+   - Then run `scripts/review_claims.py`, which repeats the audit and adds the agent review (decision 11).
    - If any error is reported, fix both `references.json` and `handoff-guide.md`, re-run verification until exit code `0`, and commit the fix (`fix(<project-slug>): resolve citation verification findings`).
 7. **Phase 6 — Second Brain Knowledge Extraction (`/capture-lesson`):**
    - Run `templates/commands/capture-lesson.md` to strip customer-specific data and export generalized patterns/gotchas into the external Second Brain.
@@ -173,13 +184,14 @@ Every AI assistant operating anywhere inside `<COPILOT_ROOT>` MUST obey these Gi
 ---
 
 ## 6. Current Implementation Status & Remaining Backlog
-- **Built and covered by `tests/test_workspace.py`:** `new-project.sh`, `setup.sh`, `verify_citations.py`, the Claude Code hooks (with simulated events) and the Git hooks.
+- **Built and covered by `tests/test_workspace.py`:** `new-project.sh`, `setup.sh`, `verify_citations.py`, `review_claims.py` (with a fake reviewer), the Claude Code hooks (with simulated events) and the Git hooks.
 - **Written but not tested end to end:** skills, `CLAUDE.md` files, MCP configs and the gate workflow. A trial with a fictional customer is still needed.
 - **Pending backlog:**
-  1. **Run the tests on macOS** and confirm the hooks fire in a live Claude Code session.
-  2. **Check the catalog links** with `python3 scripts/verify_citations.py --links templates/standards-catalog.json`.
-  3. **Second Brain Schema Alignment:** Customize `templates/commands/capture-lesson.md` and the project `CLAUDE.md` Gate 1 lookup to match the user's Second Brain path, YAML frontmatter keys and linking conventions.
-  4. **Fictional customer trial** through all gates.
+  1. **Score the reviewer** with `python3 scripts/review_claims.py --benchmark`.
+  2. **Run the tests on macOS** and confirm the hooks fire in a live Claude Code session.
+  3. **Check the catalog links** with `python3 scripts/verify_citations.py --links templates/standards-catalog.json`.
+  4. **Second Brain Schema Alignment:** Customize `templates/commands/capture-lesson.md` and the project `CLAUDE.md` Gate 1 lookup to match the user's Second Brain path, YAML frontmatter keys and linking conventions.
+  5. **Fictional customer trial** through all gates.
 
 ---
 
@@ -194,3 +206,5 @@ Every AI assistant operating anywhere inside `<COPILOT_ROOT>` MUST obey these Gi
 | 2026-12-15 | Authorization server lookups removed from the Okta MCP skill | `okta-mcp-server` 1.1.8 has no tools for them |
 | 2026-12-15 | Official repositories added as supporting sources, with pinned GitHub links enforced | Six SPIFFE links to `main` and one unpinned Okta MCP link are superseded |
 | 2026-12-15 | Warning when `okta-mcp` is the only stack | New safeguard |
+| 2026-12-15 | Agent claim reviewer at Gates 2 and 5 (decision 11) | The manual `--review` step is superseded |
+| 2026-12-15 | Decision log and Git commit guide added | Reasons and alternatives now live in `docs/decision-log.md` |

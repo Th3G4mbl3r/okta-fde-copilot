@@ -15,4 +15,4 @@ Invoke in Gate 4 after `./poc/` is built and validated.
 3. **Zero Orphan Claims:** Every architectural assertion and configuration step must link to an entry in `./references.json`, in the same paragraph, bullet or table row.
 4. **Drafts Are Labelled:** Say "draft" wherever an Internet-Draft is cited, and give the version checked.
 5. **Example URLs and Tokens:** Put tenant URLs in code formatting. Shorten example tokens (`eyJ...`), because complete ones are blocked as secrets.
-6. **Finish with the Audit:** Run Gate 5, including `--review`, as described in the project `CLAUDE.md`.
+6. **Finish with the Audit:** Run the Gate 5 claim review as described in the project `CLAUDE.md`.

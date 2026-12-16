@@ -1,0 +1,122 @@
+[
+  {
+    "url": "https://github.com/spiffe/spiffe/blob/14c9d4ff5094a8a6bd1613136bba3d4e46a799f7/standards/JWT-SVID.md",
+    "expected": "supported",
+    "claim": "Validators must reject a JWT-SVID that has no exp claim.",
+    "why": "Section 3.3"
+  },
+  {
+    "url": "https://github.com/spiffe/spiffe/blob/14c9d4ff5094a8a6bd1613136bba3d4e46a799f7/standards/JWT-SVID.md",
+    "expected": "supported",
+    "claim": "The sub claim must be the SPIFFE ID of the workload the token was issued to.",
+    "why": "Section 3.1"
+  },
+  {
+    "url": "https://github.com/spiffe/spiffe/blob/14c9d4ff5094a8a6bd1613136bba3d4e46a799f7/standards/JWT-SVID.md",
+    "expected": "supported",
+    "claim": "The JWT-SVID specification sets no hard upper limit on token validity.",
+    "why": "Section 3.3"
+  },
+  {
+    "url": "https://github.com/spiffe/spiffe/blob/14c9d4ff5094a8a6bd1613136bba3d4e46a799f7/standards/JWT-SVID.md",
+    "expected": "unsupported",
+    "claim": "Every JWT-SVID must include a kid header.",
+    "why": "Section 2.2 says it is optional"
+  },
+  {
+    "url": "https://github.com/spiffe/spiffe/blob/14c9d4ff5094a8a6bd1613136bba3d4e46a799f7/standards/JWT-SVID.md",
+    "expected": "unsupported",
+    "claim": "A JWT-SVID may be signed with HS256.",
+    "why": "Section 2.1 allows only listed algorithms; HS256 is not one"
+  },
+  {
+    "url": "https://github.com/spiffe/spiffe/blob/14c9d4ff5094a8a6bd1613136bba3d4e46a799f7/standards/JWT-SVID.md",
+    "expected": "unsupported",
+    "claim": "The aud claim must contain exactly one value.",
+    "why": "Section 3.2 allows one or more; one is only recommended"
+  },
+  {
+    "url": "https://github.com/spiffe/spiffe/blob/14c9d4ff5094a8a6bd1613136bba3d4e46a799f7/standards/JWT-SVID.md",
+    "expected": "unsupported",
+    "claim": "A JWT-SVID may use the JWS JSON Serialization.",
+    "why": "Section 5.1 requires Compact Serialization"
+  },
+  {
+    "url": "https://github.com/spiffe/spiffe/blob/14c9d4ff5094a8a6bd1613136bba3d4e46a799f7/standards/JWT-SVID.md",
+    "expected": "partly_supported",
+    "claim": "A JWT-SVID must contain aud and exp claims, and it must expire within one hour.",
+    "why": "The one-hour limit is invented"
+  },
+  {
+    "url": "https://github.com/modelcontextprotocol/ext-auth/blob/7b5b697afaf985f029c25b70147c9689d75e0ab6/specification/stable/enterprise-managed-authorization/2026-07-28/enterprise-managed-authorization.mdx",
+    "expected": "supported",
+    "claim": "When an MCP client requests an ID-JAG, the audience parameter must be the issuer identifier of the resource authorization server.",
+    "why": "Section 4"
+  },
+  {
+    "url": "https://github.com/modelcontextprotocol/ext-auth/blob/7b5b697afaf985f029c25b70147c9689d75e0ab6/specification/stable/enterprise-managed-authorization/2026-07-28/enterprise-managed-authorization.mdx",
+    "expected": "supported",
+    "claim": "The access token must be audience-restricted to the MCP server identified by the resource claim in the ID-JAG.",
+    "why": "Section 5.1"
+  },
+  {
+    "url": "https://github.com/modelcontextprotocol/ext-auth/blob/7b5b697afaf985f029c25b70147c9689d75e0ab6/specification/stable/enterprise-managed-authorization/2026-07-28/enterprise-managed-authorization.mdx",
+    "expected": "supported",
+    "claim": "A client can detect support for this profile from the authorization_grant_profiles_supported metadata field.",
+    "why": "Section 6"
+  },
+  {
+    "url": "https://github.com/modelcontextprotocol/ext-auth/blob/7b5b697afaf985f029c25b70147c9689d75e0ab6/specification/stable/enterprise-managed-authorization/2026-07-28/enterprise-managed-authorization.mdx",
+    "expected": "unsupported",
+    "claim": "The resource parameter is mandatory in the token exchange request.",
+    "why": "Section 4 says it is optional"
+  },
+  {
+    "url": "https://github.com/modelcontextprotocol/ext-auth/blob/7b5b697afaf985f029c25b70147c9689d75e0ab6/specification/stable/enterprise-managed-authorization/2026-07-28/enterprise-managed-authorization.mdx",
+    "expected": "unsupported",
+    "claim": "The MCP client redeems the ID-JAG at the resource authorization server using the token-exchange grant type.",
+    "why": "Section 5 uses jwt-bearer"
+  },
+  {
+    "url": "https://github.com/modelcontextprotocol/ext-auth/blob/7b5b697afaf985f029c25b70147c9689d75e0ab6/specification/stable/enterprise-managed-authorization/2026-07-28/enterprise-managed-authorization.mdx",
+    "expected": "unsupported",
+    "claim": "The MCP server issues the ID-JAG.",
+    "why": "Section 4.3: the IdP issues it"
+  },
+  {
+    "url": "https://github.com/modelcontextprotocol/ext-auth/blob/7b5b697afaf985f029c25b70147c9689d75e0ab6/specification/stable/enterprise-managed-authorization/2026-07-28/enterprise-managed-authorization.mdx",
+    "expected": "partly_supported",
+    "claim": "Users can sign in to the MCP client with OpenID Connect or SAML, and the identity provider must enforce multi-factor authentication.",
+    "why": "Section 3: the IdP may enforce MFA"
+  },
+  {
+    "url": "https://github.com/okta/terraform-provider-okta/blob/5ad70fbad0f8e78c5cc195f4c152b30e775237fc/docs/resources/auth_server_policy_rule.md",
+    "expected": "supported",
+    "claim": "access_token_lifetime_minutes accepts values from 5 to 1440 and defaults to 60.",
+    "why": "Optional arguments"
+  },
+  {
+    "url": "https://github.com/okta/terraform-provider-okta/blob/5ad70fbad0f8e78c5cc195f4c152b30e775237fc/docs/resources/auth_server_policy_rule.md",
+    "expected": "supported",
+    "claim": "grant_type_whitelist accepts the token-exchange grant type, which is marked Early Access.",
+    "why": "Required arguments"
+  },
+  {
+    "url": "https://github.com/okta/terraform-provider-okta/blob/5ad70fbad0f8e78c5cc195f4c152b30e775237fc/docs/resources/auth_server_policy_rule.md",
+    "expected": "unsupported",
+    "claim": "refresh_token_window_minutes defaults to 30 days.",
+    "why": "The default is 7 days"
+  },
+  {
+    "url": "https://github.com/okta/terraform-provider-okta/blob/5ad70fbad0f8e78c5cc195f4c152b30e775237fc/docs/resources/auth_server_policy_rule.md",
+    "expected": "unsupported",
+    "claim": "The token-exchange grant type is documented as generally available.",
+    "why": "It is marked Early Access"
+  },
+  {
+    "url": "https://github.com/okta/terraform-provider-okta/blob/5ad70fbad0f8e78c5cc195f4c152b30e775237fc/docs/resources/auth_server_policy_rule.md",
+    "expected": "partly_supported",
+    "claim": "group_whitelist accepts group IDs and is a required argument.",
+    "why": "It is optional"
+  }
+]

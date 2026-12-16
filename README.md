@@ -21,7 +21,7 @@ You need Git, Python 3.9 or later, and Claude Code. The Okta MCP server also nee
    python3 scripts/verify_citations.py --links templates/standards-catalog.json
    ```
 
-3. Commit the workspace:
+3. Commit the workspace. If you are upgrading from an earlier version, follow `docs/git-commit-guide.md` instead:
 
    ```bash
    git add -- .copilot-root .gitignore .claude ARCHITECTURE_PLAN.md CLAUDE.md README.md docs scripts templates tests
@@ -77,11 +77,21 @@ git -C customers/acme config core.hooksPath .git/hooks
 
 Both examples request read-only scopes and pin the server version.
 
-## Check citations
+## Check citations and claims
 
 ```bash
-python3 <COPILOT_ROOT>/scripts/verify_citations.py handoff-guide.md references.json
-python3 <COPILOT_ROOT>/scripts/verify_citations.py --review handoff-guide.md references.json
+python3 <COPILOT_ROOT>/scripts/review_claims.py handoff-guide.md references.json
 ```
 
-The first command checks links, sources and missing citations. The second lists each claim beside its recorded fact so that you can judge whether the source supports it. The script cannot make that judgement.
+This checks links, sources and missing citations. Then a separate agent judges whether each cited page supports its claim, using `claude -p` and your Claude plan. Results are saved in `claim-review.json`.
+
+- **Before relying on it,** run `python3 scripts/review_claims.py --benchmark`. It scores the reviewer on 20 claims with known answers.
+- **To accept a claim the reviewer could not confirm,** run the command with `--accept <claim-id>` in your own terminal.
+- **It can be wrong.** Skim the results before a guide goes to a customer.
+
+You need Claude Code 2.1.259 or later. For the citation checks alone, use `verify_citations.py`.
+
+## More documents
+
+- `docs/decision-log.md`: why decisions were made, and what else was considered
+- `docs/git-commit-guide.md`: every setup and Git command, in order

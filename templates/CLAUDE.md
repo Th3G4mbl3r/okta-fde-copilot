@@ -32,16 +32,25 @@ Supported stacks and their required skill files (located in `<COPILOT_ROOT>/temp
 ## 3. Workflow Gates
 Follow these phases in order. Do not skip gates:
 1. **Gate 1 (Discovery & Prior Art):** Read `./discovery.md`. Check the user's Second Brain for related Okta AI patterns or past lessons learned.
-2. **Gate 2 (Architecture Decision Record):** Create/update `./references.json` and `./adr.md`. Present trade-offs and citations clearly. **Stop and ask for confirmation** before writing POC code. After the user explicitly approves, record who, when and which commit in the Approval section of `adr.md`, and commit it. Never fill in that section on your own.
+2. **Gate 2 (Architecture Decision Record):** Create/update `./references.json` and `./adr.md`. Present trade-offs and citations clearly. Run the claim review below on `./adr.md`. **Stop and ask for confirmation** before writing POC code. After the user explicitly approves, record who, when and which commit in the Approval section of `adr.md`, and commit it. Never fill in that section on your own.
 3. **Gate 3 (POC Generation):** Generate clean, modular, runnable code in `./poc/` using only the selected provisioning skill(s). Include a `./poc/README.md` with environment variable placeholders (never hardcode secrets or tenant tokens). Run the checks in the stack skill and record the commands and results in `./poc/README.md`. State plainly anything you could not test.
 4. **Gate 4 (Customer Handoff Guide):** Read `<COPILOT_ROOT>/templates/skills/cited-doc-writer.md` and generate `./handoff-guide.md` directly from the tested `./poc/` files and `./adr.md`.
-5. **Gate 5 (Verification):** Run `python3 <COPILOT_ROOT>/scripts/verify_citations.py ./handoff-guide.md ./references.json` until it exits with `0`. Then run it with `--review` and ask the user to compare each claim with its source. The script checks links, registration, trusted hosts and missing citations. It cannot tell whether a page supports a claim.
+5. **Gate 5 (Verification):** Run the claim review below on `./handoff-guide.md`. Commit `claim-review.json` with the guide.
+
+### Claim Review (end of Gate 2 for `adr.md`, and Gate 5 for `handoff-guide.md`)
+Run `python3 <COPILOT_ROOT>/scripts/review_claims.py <document> ./references.json` with a 10-minute timeout. It runs the full citation audit, then a separate agent checks whether each cited page supports its claim.
+- **Exit 0:** passed.
+- **Exit 1:** correct the claim or cite a better source, then run it again. If the reviewer itself failed, tell the user. Never report the gate as passed.
+- **Exit 3:** show the user each claim, the source and the reviewer's reason. They can ask you to correct it, or accept it by running `--accept <claim-id>` in their own terminal.
+- Never accept a claim yourself, edit `claim-review.json`, or reword a claim only to satisfy the reviewer.
+- The reviewer can be wrong. Before a guide goes to a customer, ask the user to skim the results.
 
 ## 4. Security & Hygiene
 - Never write real Okta API tokens, client secrets, or private keys into any file. Always use `.env.example` or `terraform.tfvars.example`.
 - Keep code clean and modular so the engineer can easily inspect or refine it manually in VS Code / JetBrains.
 
 ## 5. Mandatory Git Version Control (Every Change)
+- **Record Reasons:** In `adr.md`, record the options considered and why each was rejected, not only the choice. Mark replaced decisions as superseded instead of deleting them.
 - **Commit Every Change:** Whenever you create or modify any file (`discovery.md`, `references.json`, `adr.md`, anything inside `./poc/`, or `handoff-guide.md`)—or whenever the user asks to revise a recommendation, code snippet, or doc—you MUST follow `<COPILOT_ROOT>/templates/skills/git-committer.md` and create a Git commit before concluding your turn.
 - **No Blanket `git add -A`:** Stage only the specific files changed in the current task so unrelated work-in-progress files in other project folders are never swept into a commit.
 - **Required Commit Structure:** Every commit must have a `<type>(<project-slug>): <descriptive title>` subject line and a body with explicit `What changed:` and `Why:` bullet points.
