@@ -1,0 +1,22 @@
+{
+  "mcpServers": {
+    "okta-mcp-server": {
+      "command": "uvx",
+      "args": ["--python", "3.13", "okta-mcp-server==1.1.8"],
+      "env": {
+        "OKTA_ORG_URL": "https://<your-demo-org>.oktapreview.com",
+        "OKTA_CLIENT_ID": "<your-oidc-native-app-client-id>",
+        "OKTA_SCOPES": "okta.users.read okta.groups.read okta.apps.read okta.policies.read okta.logs.read"
+      }
+    },
+    "copilot-workspace": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem@2.4.3",
+        "/ABSOLUTE/PATH/TO/COPILOT_ROOT/templates",
+        "/ABSOLUTE/PATH/TO/COPILOT_ROOT/customers/ONE_CUSTOMER"
+      ]
+    }
+  }
+}

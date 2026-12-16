@@ -1,0 +1,499 @@
+[
+  {
+    "id": "ref-rfc-8693",
+    "title": "RFC 8693: OAuth 2.0 Token Exchange",
+    "url": "https://www.rfc-editor.org/rfc/rfc8693.html",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Defines an HTTP- and JSON-based Security Token Service protocol for requesting tokens from OAuth 2.0 authorization servers, including impersonation and delegation.",
+    "source_type": "rfc",
+    "verification": "fact-checked"
+  },
+  {
+    "id": "ref-rfc-6749",
+    "title": "RFC 6749: The OAuth 2.0 Authorization Framework",
+    "url": "https://www.rfc-editor.org/rfc/rfc6749.html",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Title only: The OAuth 2.0 Authorization Framework. Read the RFC and replace this with the specific requirement relied on.",
+    "source_type": "rfc",
+    "verification": "title-only"
+  },
+  {
+    "id": "ref-rfc-6750",
+    "title": "RFC 6750: The OAuth 2.0 Authorization Framework: Bearer Token Usage",
+    "url": "https://www.rfc-editor.org/rfc/rfc6750.html",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Title only: The OAuth 2.0 Authorization Framework: Bearer Token Usage. Read the RFC and replace this with the specific requirement relied on.",
+    "source_type": "rfc",
+    "verification": "title-only"
+  },
+  {
+    "id": "ref-rfc-7009",
+    "title": "RFC 7009: OAuth 2.0 Token Revocation",
+    "url": "https://www.rfc-editor.org/rfc/rfc7009.html",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Title only: OAuth 2.0 Token Revocation. Read the RFC and replace this with the specific requirement relied on.",
+    "source_type": "rfc",
+    "verification": "title-only"
+  },
+  {
+    "id": "ref-rfc-7515",
+    "title": "RFC 7515: JSON Web Signature (JWS)",
+    "url": "https://www.rfc-editor.org/rfc/rfc7515.html",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Title only: JSON Web Signature (JWS). Read the RFC and replace this with the specific requirement relied on.",
+    "source_type": "rfc",
+    "verification": "title-only"
+  },
+  {
+    "id": "ref-rfc-7517",
+    "title": "RFC 7517: JSON Web Key (JWK)",
+    "url": "https://www.rfc-editor.org/rfc/rfc7517.html",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Title only: JSON Web Key (JWK). Read the RFC and replace this with the specific requirement relied on.",
+    "source_type": "rfc",
+    "verification": "title-only"
+  },
+  {
+    "id": "ref-rfc-7518",
+    "title": "RFC 7518: JSON Web Algorithms (JWA)",
+    "url": "https://www.rfc-editor.org/rfc/rfc7518.html",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Title only: JSON Web Algorithms (JWA). Read the RFC and replace this with the specific requirement relied on.",
+    "source_type": "rfc",
+    "verification": "title-only"
+  },
+  {
+    "id": "ref-rfc-7519",
+    "title": "RFC 7519: JSON Web Token (JWT)",
+    "url": "https://www.rfc-editor.org/rfc/rfc7519.html",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Title only: JSON Web Token (JWT). Read the RFC and replace this with the specific requirement relied on.",
+    "source_type": "rfc",
+    "verification": "title-only"
+  },
+  {
+    "id": "ref-rfc-7521",
+    "title": "RFC 7521: Assertion Framework for OAuth 2.0 Client Authentication and Authorization Grants",
+    "url": "https://www.rfc-editor.org/rfc/rfc7521.html",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Title only: Assertion Framework for OAuth 2.0 Client Authentication and Authorization Grants. Read the RFC and replace this with the specific requirement relied on.",
+    "source_type": "rfc",
+    "verification": "title-only"
+  },
+  {
+    "id": "ref-rfc-7523",
+    "title": "RFC 7523: JSON Web Token (JWT) Profile for OAuth 2.0 Client Authentication and Authorization Grants",
+    "url": "https://www.rfc-editor.org/rfc/rfc7523.html",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Title only: JSON Web Token (JWT) Profile for OAuth 2.0 Client Authentication and Authorization Grants. Read the RFC and replace this with the specific requirement relied on.",
+    "source_type": "rfc",
+    "verification": "title-only"
+  },
+  {
+    "id": "ref-rfc-7591",
+    "title": "RFC 7591: OAuth 2.0 Dynamic Client Registration Protocol",
+    "url": "https://www.rfc-editor.org/rfc/rfc7591.html",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Title only: OAuth 2.0 Dynamic Client Registration Protocol. Read the RFC and replace this with the specific requirement relied on.",
+    "source_type": "rfc",
+    "verification": "title-only"
+  },
+  {
+    "id": "ref-rfc-7636",
+    "title": "RFC 7636: Proof Key for Code Exchange by OAuth Public Clients",
+    "url": "https://www.rfc-editor.org/rfc/rfc7636.html",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Title only: Proof Key for Code Exchange by OAuth Public Clients. Read the RFC and replace this with the specific requirement relied on.",
+    "source_type": "rfc",
+    "verification": "title-only"
+  },
+  {
+    "id": "ref-rfc-7662",
+    "title": "RFC 7662: OAuth 2.0 Token Introspection",
+    "url": "https://www.rfc-editor.org/rfc/rfc7662.html",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Title only: OAuth 2.0 Token Introspection. Read the RFC and replace this with the specific requirement relied on.",
+    "source_type": "rfc",
+    "verification": "title-only"
+  },
+  {
+    "id": "ref-rfc-7800",
+    "title": "RFC 7800: Proof-of-Possession Key Semantics for JSON Web Tokens (JWTs)",
+    "url": "https://www.rfc-editor.org/rfc/rfc7800.html",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Title only: Proof-of-Possession Key Semantics for JSON Web Tokens (JWTs). Read the RFC and replace this with the specific requirement relied on.",
+    "source_type": "rfc",
+    "verification": "title-only"
+  },
+  {
+    "id": "ref-rfc-8252",
+    "title": "RFC 8252: OAuth 2.0 for Native Apps",
+    "url": "https://www.rfc-editor.org/rfc/rfc8252.html",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Title only: OAuth 2.0 for Native Apps. Read the RFC and replace this with the specific requirement relied on.",
+    "source_type": "rfc",
+    "verification": "title-only"
+  },
+  {
+    "id": "ref-rfc-8414",
+    "title": "RFC 8414: OAuth 2.0 Authorization Server Metadata",
+    "url": "https://www.rfc-editor.org/rfc/rfc8414.html",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Title only: OAuth 2.0 Authorization Server Metadata. Read the RFC and replace this with the specific requirement relied on.",
+    "source_type": "rfc",
+    "verification": "title-only"
+  },
+  {
+    "id": "ref-rfc-8628",
+    "title": "RFC 8628: OAuth 2.0 Device Authorization Grant",
+    "url": "https://www.rfc-editor.org/rfc/rfc8628.html",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Title only: OAuth 2.0 Device Authorization Grant. Read the RFC and replace this with the specific requirement relied on.",
+    "source_type": "rfc",
+    "verification": "title-only"
+  },
+  {
+    "id": "ref-rfc-8705",
+    "title": "RFC 8705: OAuth 2.0 Mutual-TLS Client Authentication and Certificate-Bound Access Tokens",
+    "url": "https://www.rfc-editor.org/rfc/rfc8705.html",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Title only: OAuth 2.0 Mutual-TLS Client Authentication and Certificate-Bound Access Tokens. Read the RFC and replace this with the specific requirement relied on.",
+    "source_type": "rfc",
+    "verification": "title-only"
+  },
+  {
+    "id": "ref-rfc-8707",
+    "title": "RFC 8707: Resource Indicators for OAuth 2.0",
+    "url": "https://www.rfc-editor.org/rfc/rfc8707.html",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Title only: Resource Indicators for OAuth 2.0. Read the RFC and replace this with the specific requirement relied on.",
+    "source_type": "rfc",
+    "verification": "title-only"
+  },
+  {
+    "id": "ref-rfc-8725",
+    "title": "RFC 8725: JSON Web Token Best Current Practices",
+    "url": "https://www.rfc-editor.org/rfc/rfc8725.html",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Title only: JSON Web Token Best Current Practices. Read the RFC and replace this with the specific requirement relied on.",
+    "source_type": "rfc",
+    "verification": "title-only"
+  },
+  {
+    "id": "ref-rfc-9068",
+    "title": "RFC 9068: JSON Web Token (JWT) Profile for OAuth 2.0 Access Tokens",
+    "url": "https://www.rfc-editor.org/rfc/rfc9068.html",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Title only: JSON Web Token (JWT) Profile for OAuth 2.0 Access Tokens. Read the RFC and replace this with the specific requirement relied on.",
+    "source_type": "rfc",
+    "verification": "title-only"
+  },
+  {
+    "id": "ref-rfc-9126",
+    "title": "RFC 9126: OAuth 2.0 Pushed Authorization Requests",
+    "url": "https://www.rfc-editor.org/rfc/rfc9126.html",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Title only: OAuth 2.0 Pushed Authorization Requests. Read the RFC and replace this with the specific requirement relied on.",
+    "source_type": "rfc",
+    "verification": "title-only"
+  },
+  {
+    "id": "ref-rfc-9207",
+    "title": "RFC 9207: OAuth 2.0 Authorization Server Issuer Identification",
+    "url": "https://www.rfc-editor.org/rfc/rfc9207.html",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Title only: OAuth 2.0 Authorization Server Issuer Identification. Read the RFC and replace this with the specific requirement relied on.",
+    "source_type": "rfc",
+    "verification": "title-only"
+  },
+  {
+    "id": "ref-rfc-9396",
+    "title": "RFC 9396: OAuth 2.0 Rich Authorization Requests",
+    "url": "https://www.rfc-editor.org/rfc/rfc9396.html",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Title only: OAuth 2.0 Rich Authorization Requests. Read the RFC and replace this with the specific requirement relied on.",
+    "source_type": "rfc",
+    "verification": "title-only"
+  },
+  {
+    "id": "ref-rfc-9449",
+    "title": "RFC 9449: OAuth 2.0 Demonstrating Proof of Possession (DPoP)",
+    "url": "https://www.rfc-editor.org/rfc/rfc9449.html",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Title only: OAuth 2.0 Demonstrating Proof of Possession (DPoP). Read the RFC and replace this with the specific requirement relied on.",
+    "source_type": "rfc",
+    "verification": "title-only"
+  },
+  {
+    "id": "ref-rfc-9470",
+    "title": "RFC 9470: OAuth 2.0 Step Up Authentication Challenge Protocol",
+    "url": "https://www.rfc-editor.org/rfc/rfc9470.html",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Title only: OAuth 2.0 Step Up Authentication Challenge Protocol. Read the RFC and replace this with the specific requirement relied on.",
+    "source_type": "rfc",
+    "verification": "title-only"
+  },
+  {
+    "id": "ref-rfc-9700",
+    "title": "RFC 9700: Best Current Practice for OAuth 2.0 Security",
+    "url": "https://www.rfc-editor.org/rfc/rfc9700.html",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Title only: Best Current Practice for OAuth 2.0 Security. Read the RFC and replace this with the specific requirement relied on.",
+    "source_type": "rfc",
+    "verification": "title-only"
+  },
+  {
+    "id": "ref-rfc-9701",
+    "title": "RFC 9701: JSON Web Token (JWT) Response for OAuth Token Introspection",
+    "url": "https://www.rfc-editor.org/rfc/rfc9701.html",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Title only: JSON Web Token (JWT) Response for OAuth Token Introspection. Read the RFC and replace this with the specific requirement relied on.",
+    "source_type": "rfc",
+    "verification": "title-only"
+  },
+  {
+    "id": "ref-rfc-9728",
+    "title": "RFC 9728: OAuth 2.0 Protected Resource Metadata",
+    "url": "https://www.rfc-editor.org/rfc/rfc9728.html",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Title only: OAuth 2.0 Protected Resource Metadata. Read the RFC and replace this with the specific requirement relied on.",
+    "source_type": "rfc",
+    "verification": "title-only"
+  },
+  {
+    "id": "ref-rfc-10017",
+    "title": "RFC 10017: OAuth 2.0 for Browser-Based Applications",
+    "url": "https://www.rfc-editor.org/rfc/rfc10017.html",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Title only: OAuth 2.0 for Browser-Based Applications. Read the RFC and replace this with the specific requirement relied on.",
+    "source_type": "rfc",
+    "verification": "title-only"
+  },
+  {
+    "id": "ref-rfc-10070",
+    "title": "RFC 10070: Updates to OAuth 2.0 JSON Web Token (JWT) Client Authentication and Assertion-Based Authorization Grants",
+    "url": "https://www.rfc-editor.org/rfc/rfc10070.html",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Title only: Updates to OAuth 2.0 JSON Web Token (JWT) Client Authentication and Assertion-Based Authorization Grants. Read the RFC and replace this with the specific requirement relied on.",
+    "source_type": "rfc",
+    "verification": "title-only"
+  },
+  {
+    "id": "ref-draft-id-jag",
+    "title": "Identity Assertion JWT Authorization Grant (ID-JAG)",
+    "url": "https://datatracker.ietf.org/doc/draft-ietf-oauth-identity-assertion-authz-grant/",
+    "date_accessed": "2026-12-15",
+    "key_fact": "OAuth working group draft, not an RFC. Profiles RFC 8693 and RFC 7523 so an app can use an identity assertion to get an access token for a third-party API through a trusted IdP. Informally called Cross-App Access.",
+    "source_type": "internet-draft",
+    "verification": "fact-checked",
+    "version": "06"
+  },
+  {
+    "id": "ref-draft-cimd",
+    "title": "OAuth Client ID Metadata Document (CIMD)",
+    "url": "https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/",
+    "date_accessed": "2026-12-15",
+    "key_fact": "OAuth working group draft, not an RFC. Lets a client use a URL as its client_id, pointing to a document with its metadata, without prior registration.",
+    "source_type": "internet-draft",
+    "verification": "fact-checked",
+    "version": "03"
+  },
+  {
+    "id": "ref-draft-identity-chaining",
+    "title": "OAuth Identity and Authorization Chaining Across Domains",
+    "url": "https://datatracker.ietf.org/doc/draft-ietf-oauth-identity-chaining/",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Title only: OAuth Identity and Authorization Chaining Across Domains. Working group draft, not an RFC. Read it and replace this with the specific requirement relied on.",
+    "source_type": "internet-draft",
+    "verification": "title-only",
+    "version": "17"
+  },
+  {
+    "id": "ref-draft-spiffe-client-auth",
+    "title": "OAuth SPIFFE Client Authentication",
+    "url": "https://datatracker.ietf.org/doc/draft-ietf-oauth-spiffe-client-auth/",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Title only: OAuth SPIFFE Client Authentication. Working group draft, not an RFC. Read it and replace this with the specific requirement relied on.",
+    "source_type": "internet-draft",
+    "verification": "title-only",
+    "version": "03"
+  },
+  {
+    "id": "ref-draft-oauth-2-1",
+    "title": "The OAuth 2.1 Authorization Framework",
+    "url": "https://datatracker.ietf.org/doc/draft-ietf-oauth-v2-1/",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Title only: The OAuth 2.1 Authorization Framework. Working group draft, not an RFC. Read it and replace this with the specific requirement relied on.",
+    "source_type": "internet-draft",
+    "verification": "title-only",
+    "version": "18"
+  },
+  {
+    "id": "ref-draft-transaction-tokens",
+    "title": "Transaction Tokens",
+    "url": "https://datatracker.ietf.org/doc/draft-ietf-oauth-transaction-tokens/",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Title only: Transaction Tokens. Working group draft, not an RFC. Read it and replace this with the specific requirement relied on.",
+    "source_type": "internet-draft",
+    "verification": "title-only",
+    "version": "11"
+  },
+  {
+    "id": "ref-draft-attestation-client-auth",
+    "title": "OAuth 2.0 Attestation-Based Client Authentication",
+    "url": "https://datatracker.ietf.org/doc/draft-ietf-oauth-attestation-based-client-auth/",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Title only: OAuth 2.0 Attestation-Based Client Authentication. Working group draft, not an RFC. Read it and replace this with the specific requirement relied on.",
+    "source_type": "internet-draft",
+    "verification": "title-only",
+    "version": "12"
+  },
+  {
+    "id": "ref-oidc-core",
+    "title": "OpenID Connect Core 1.0 incorporating errata set 2",
+    "url": "https://openid.net/specs/openid-connect-core-1_0.html",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Defines an identity layer on top of OAuth 2.0 that lets clients verify an end user's identity and obtain basic profile information.",
+    "source_type": "specification",
+    "verification": "fact-checked",
+    "version": "errata set 2"
+  },
+  {
+    "id": "ref-oidc-discovery",
+    "title": "OpenID Connect Discovery 1.0",
+    "url": "https://openid.net/specs/openid-connect-discovery-1_0.html",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Title only: OpenID Connect Discovery 1.0. Read it and replace this with the specific requirement relied on.",
+    "source_type": "specification",
+    "verification": "title-only"
+  },
+  {
+    "id": "ref-mcp-authorization",
+    "title": "MCP Authorization",
+    "url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization",
+    "date_accessed": "2026-12-15",
+    "key_fact": "MCP servers must implement RFC 9728 and validate that access tokens were issued for them as the audience. Clients must send the RFC 8707 resource parameter. Authorization is optional for MCP implementations.",
+    "source_type": "specification",
+    "verification": "fact-checked",
+    "version": "2026-07-28"
+  },
+  {
+    "id": "ref-mcp-client-registration",
+    "title": "MCP Client Registration",
+    "url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/client-registration",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Clients supporting every option should prefer pre-registration, then Client ID Metadata Documents, then Dynamic Client Registration. The authorization page marks Dynamic Client Registration as deprecated.",
+    "source_type": "specification",
+    "verification": "fact-checked",
+    "version": "2026-07-28"
+  },
+  {
+    "id": "ref-spiffe-jwt-svid",
+    "title": "The JWT SPIFFE Verifiable Identity Document",
+    "url": "https://github.com/spiffe/spiffe/blob/main/standards/JWT-SVID.md",
+    "date_accessed": "2026-12-15",
+    "key_fact": "The aud and exp claims must be present. Validators must reject a token that lacks either claim or whose aud does not include the validator.",
+    "source_type": "specification",
+    "verification": "fact-checked"
+  },
+  {
+    "id": "ref-spiffe-id",
+    "title": "The SPIFFE Identity and Verifiable Identity Document",
+    "url": "https://github.com/spiffe/spiffe/blob/main/standards/SPIFFE-ID.md",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Title only: The SPIFFE Identity and Verifiable Identity Document. Read it and replace this with the specific requirement relied on.",
+    "source_type": "specification",
+    "verification": "title-only"
+  },
+  {
+    "id": "ref-spiffe-workload-api",
+    "title": "The SPIFFE Workload API",
+    "url": "https://github.com/spiffe/spiffe/blob/main/standards/SPIFFE_Workload_API.md",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Title only: The SPIFFE Workload API. Read it and replace this with the specific requirement relied on.",
+    "source_type": "specification",
+    "verification": "title-only"
+  },
+  {
+    "id": "ref-spiffe-trust-domain",
+    "title": "The SPIFFE Trust Domain and Bundle",
+    "url": "https://github.com/spiffe/spiffe/blob/main/standards/SPIFFE_Trust_Domain_and_Bundle.md",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Title only: The SPIFFE Trust Domain and Bundle. Read it and replace this with the specific requirement relied on.",
+    "source_type": "specification",
+    "verification": "title-only"
+  },
+  {
+    "id": "ref-spiffe-federation",
+    "title": "SPIFFE Federation",
+    "url": "https://github.com/spiffe/spiffe/blob/main/standards/SPIFFE_Federation.md",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Title only: SPIFFE Federation. Read it and replace this with the specific requirement relied on.",
+    "source_type": "specification",
+    "verification": "title-only"
+  },
+  {
+    "id": "ref-spiffe-x509-svid",
+    "title": "The X.509 SPIFFE Verifiable Identity Document",
+    "url": "https://github.com/spiffe/spiffe/blob/main/standards/X509-SVID.md",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Title only: The X.509 SPIFFE Verifiable Identity Document. Read it and replace this with the specific requirement relied on.",
+    "source_type": "specification",
+    "verification": "title-only"
+  },
+  {
+    "id": "ref-okta-xaa",
+    "title": "Okta: Cross App Access (XAA)",
+    "url": "https://developer.okta.com/docs/concepts/xaa/",
+    "date_accessed": "2026-12-15",
+    "key_fact": "With Okta as the IdP, an admin manages the app connection and the Okta authorization server issues the ID-JAG only for scoped access allowed in that connection.",
+    "source_type": "vendor-doc",
+    "verification": "fact-checked"
+  },
+  {
+    "id": "ref-okta-agent-gateway",
+    "title": "Okta Agent Gateway",
+    "url": "https://developer.okta.com/docs/concepts/agent-gateway/",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Admins configure gateways (virtual MCP servers), resource connections, tools and authorization policy through the Admin Console or Okta APIs.",
+    "source_type": "vendor-doc",
+    "verification": "fact-checked"
+  },
+  {
+    "id": "ref-okta-agent-gateway-setup",
+    "title": "Okta Help: Add an Agent Gateway",
+    "url": "https://help.okta.com/en/programs/ai-agents/content/topics/ai-agents/add-agent-gateway.htm",
+    "date_accessed": "2026-12-15",
+    "key_fact": "The Agent Gateway URL path cannot be changed after it is saved. This page is marked as a beta publication.",
+    "source_type": "vendor-doc",
+    "verification": "fact-checked"
+  },
+  {
+    "id": "ref-okta-agent-token-exchange",
+    "title": "Okta: Set up AI agent token exchange",
+    "url": "https://developer.okta.com/docs/guides/ai-agent-token-exchange/authserver/main/",
+    "date_accessed": "2026-12-15",
+    "key_fact": "An authorization server resource uses Cross App Access. An Agent Gateway resource uses a brokered consent STS connection with a token from a custom authorization server.",
+    "source_type": "vendor-doc",
+    "verification": "fact-checked"
+  },
+  {
+    "id": "ref-okta-auth-servers",
+    "title": "Okta: Authorization servers",
+    "url": "https://developer.okta.com/docs/concepts/auth-servers/",
+    "date_accessed": "2026-12-15",
+    "key_fact": "With the API Access Management product, an org can have multiple custom authorization servers, each with its own OAuth 2.0 scopes, claims and access policies.",
+    "source_type": "vendor-doc",
+    "verification": "fact-checked"
+  },
+  {
+    "id": "ref-okta-mcp-server",
+    "title": "Okta MCP Server source and README",
+    "url": "https://github.com/okta/okta-mcp-server",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Okta's MCP server, published to PyPI as okta-mcp-server. It loads only tools whose scopes are listed in OKTA_SCOPES. The PyPI package needs Python 3.13 or later.",
+    "source_type": "vendor-doc",
+    "verification": "fact-checked",
+    "version": "1.1.8"
+  }
+]

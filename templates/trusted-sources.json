@@ -1,0 +1,20 @@
+{
+  "description": "Only URLs under these hosts and path prefixes may be cited. To add one, name the body that owns it and commit the change.",
+  "sources": [
+    { "host": "developer.okta.com", "path_prefix": "/", "owner": "Okta" },
+    { "host": "help.okta.com", "path_prefix": "/", "owner": "Okta" },
+    { "host": "www.okta.com", "path_prefix": "/", "owner": "Okta" },
+    { "host": "github.com", "path_prefix": "/okta/", "owner": "Okta source code" },
+    { "host": "registry.terraform.io", "path_prefix": "/providers/okta/okta/", "owner": "Okta Terraform provider" },
+    { "host": "www.rfc-editor.org", "path_prefix": "/", "owner": "RFC Editor" },
+    { "host": "datatracker.ietf.org", "path_prefix": "/doc/", "owner": "IETF RFCs and Internet-Drafts" },
+    { "host": "www.ietf.org", "path_prefix": "/archive/id/", "owner": "IETF Internet-Draft archive" },
+    { "host": "www.iana.org", "path_prefix": "/assignments/", "owner": "IANA registries" },
+    { "host": "openid.net", "path_prefix": "/specs/", "owner": "OpenID Foundation" },
+    { "host": "docs.oasis-open.org", "path_prefix": "/security/saml/", "owner": "OASIS SAML" },
+    { "host": "modelcontextprotocol.io", "path_prefix": "/", "owner": "Model Context Protocol" },
+    { "host": "github.com", "path_prefix": "/modelcontextprotocol/", "owner": "Model Context Protocol source" },
+    { "host": "spiffe.io", "path_prefix": "/docs/", "owner": "SPIFFE" },
+    { "host": "github.com", "path_prefix": "/spiffe/", "owner": "SPIFFE specifications and source" }
+  ]
+}

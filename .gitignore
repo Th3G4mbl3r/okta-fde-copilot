@@ -1,0 +1,36 @@
+# Every customer under customers/ is its own Git repository.
+/customers/
+
+# Secrets. Only *.example files with placeholder values may be committed.
+.env
+.env.*
+!.env.example
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+*.pem
+*.key
+*.p8
+*.p12
+*.pfx
+*.jks
+# Holds this customer's org URL and client ID
+.mcp.json
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+
+# Claude Code, dependencies, IDE and OS noise
+.claude/settings.local.json
+CLAUDE.local.md
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+.idea/
+.vscode/
+.DS_Store

@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Okta Copilot Verified References Registry",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "id",
+      "title",
+      "url",
+      "date_accessed",
+      "key_fact",
+      "source_type",
+      "verification"
+    ],
+    "properties": {
+      "id": {
+        "type": "string",
+        "pattern": "^ref-[a-z0-9-]+$",
+        "description": "Unique slug identifier (e.g., ref-okta-xaa-overview)"
+      },
+      "title": {
+        "type": "string",
+        "minLength": 3
+      },
+      "url": {
+        "type": "string",
+        "format": "uri",
+        "pattern": "^https://"
+      },
+      "date_accessed": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "key_fact": {
+        "type": "string",
+        "minLength": 10,
+        "description": "Specific technical claim, API behavior, or standard requirement verified by this URL."
+      },
+      "source_type": {
+        "type": "string",
+        "enum": [
+          "rfc",
+          "internet-draft",
+          "specification",
+          "vendor-doc"
+        ],
+        "description": "Internet-Drafts can change and must be called drafts wherever they are cited."
+      },
+      "verification": {
+        "type": "string",
+        "enum": [
+          "fact-checked",
+          "title-only"
+        ],
+        "description": "title-only entries cannot be cited until someone reads the source and records a specific key_fact."
+      },
+      "version": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Draft or specification version that was checked."
+      }
+    },
+    "additionalProperties": false
+  }
+}

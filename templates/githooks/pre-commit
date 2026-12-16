@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Runs for people and AI alike. Installed by scripts/setup.sh and scripts/new-project.sh.
+dir="${OKTA_COPILOT_ROOT:-$(git rev-parse --show-toplevel)}"
+while [[ "$dir" != "/" && ! -f "$dir/.copilot-root" ]]; do dir="$(dirname "$dir")"; done
+hook="$dir/.claude/hooks/copilot_hooks.py"
+[[ -f "$hook" ]] || { echo "Commit blocked: copilot guardrails not found. Set OKTA_COPILOT_ROOT." >&2; exit 1; }
+exec python3 "$hook" pre-commit "$@"

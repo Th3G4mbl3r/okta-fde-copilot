@@ -1,0 +1,319 @@
+"""Tests for the scripts and hooks. Run: python3 -m unittest discover -s tests
+
+Everything runs in a temporary copy. No internet, Okta tenant or Claude needed.
+"""
+import importlib.util
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import unittest
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+
+SOURCE = Path(__file__).resolve().parents[1]
+OKTA = "https://developer.okta.com/docs/concepts/xaa/"
+IDJAG = "https://datatracker.ietf.org/doc/draft-ietf-oauth-identity-assertion-authz-grant/"
+TITLE_ONLY = "https://www.rfc-editor.org/rfc/rfc9728.html"
+FAKE_TOKEN = "00" + "aB3" * 13 + "x"  # Built at runtime so this file passes the scan.
+MESSAGE = "docs(%s): test\n\nWhat changed:\n- x\n\nWhy:\n- y\n"
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp()).resolve()
+        self.addCleanup(shutil.rmtree, str(self.tmp), True)
+        # A space in the path catches quoting mistakes.
+        self.root = self.tmp / "co pilot"
+        shutil.copytree(str(SOURCE), str(self.root), ignore=shutil.ignore_patterns(".git", "customers", "__pycache__"))
+        self.env = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_", "OKTA_", "CLAUDE"))}
+        self.env.update(GIT_AUTHOR_NAME="T", GIT_AUTHOR_EMAIL="t@example.com", GIT_COMMITTER_NAME="T",
+                        GIT_COMMITTER_EMAIL="t@example.com", GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+
+    def run_(self, *args, cwd=None, stdin=None, env=None):
+        return subprocess.run([str(a) for a in args], cwd=str(cwd or self.root), input=stdin,
+                              env=env or self.env, capture_output=True, text=True)
+
+    def ok(self, result):
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        return result.stdout
+
+    def git(self, repo, *args):
+        return self.ok(self.run_("git", "-C", repo, *args))
+
+    def new(self, path, stack="terraform", env=None):
+        return self.run_("bash", self.root / "scripts/new-project.sh", path, stack, env=env)
+
+    def commit(self, repo, *paths, scope="core"):
+        self.git(repo, "add", "--", *paths)
+        return self.run_("git", "-C", repo, "commit", "-F", "-", "--", *paths, stdin=MESSAGE % scope)
+
+
+class Scaffold(Base):
+    def test_each_customer_has_its_own_repository(self):
+        self.ok(self.run_("bash", "scripts/setup.sh"))
+        self.ok(self.new("customers/acme/gateway"))
+        self.ok(self.new("customers/acme/2026/xaa", "terraform,ui-runbook"))
+        self.ok(self.new("customers/globex/gateway", "sdk-python"))
+        acme, globex = self.root / "customers/acme", self.root / "customers/globex"
+        for repo in (acme, globex):
+            self.assertEqual(Path(self.git(repo, "rev-parse", "--show-toplevel").strip()), repo)
+            self.assertEqual(self.git(repo, "status", "--porcelain"), "")
+            self.assertEqual(self.git(repo, "remote"), "")
+            self.assertEqual(self.git(repo, "branch", "--show-current").strip(), "main")
+        self.assertNotIn("globex", self.git(acme, "log", "-p"))
+        self.assertNotIn("acme", self.git(globex, "log", "-p"))
+        self.assertEqual(len(self.git(acme, "log", "--oneline").splitlines()), 3)
+        self.assertNotIn("customers/", self.git(self.root, "status", "--porcelain", "-uall"))
+        self.assertIn("provisioning_stack: [terraform, ui-runbook]", (acme / "2026/xaa/discovery.md").read_text())
+        for made in (acme / "gateway").rglob("*.md"):
+            self.assertNotIn("{{", made.read_text())
+        self.assertTrue((acme / "gateway/.claude/settings.json").exists())
+
+    def test_invalid_input_creates_nothing(self):
+        for path, stack in [("customers/acme/x", "terrafrom"), ("customers/acme/x", ""), ("customers/acme/x", ","),
+                            ("customers/acme/x", "terraform,terraform"), ("../escaped/x", "terraform"), ("customers/../x", "terraform"),
+                            ("customers/acme", "terraform"), ("/tmp/x/y", "terraform"), ("customers/Acme/x", "terraform"),
+                            ("customers/acme/a b", "terraform"), ("customers/acme/" + "x" * 41, "terraform")]:
+            self.assertNotEqual(self.new(path, stack).returncode, 0, (path, stack))
+        self.assertNotEqual(self.run_("bash", "scripts/new-project.sh", "customers/acme/x").returncode, 0)
+        self.assertFalse((self.root / "customers").exists())
+        self.assertFalse((self.tmp / "escaped").exists())
+
+    def test_existing_work_is_untouched(self):
+        self.ok(self.new("customers/acme/one"))
+        repo = self.root / "customers/acme"
+        (repo / "wip.txt").write_text("wip")
+        self.git(repo, "add", "wip.txt")
+        self.ok(self.new("customers/acme/two"))
+        self.assertNotIn("wip.txt", self.git(repo, "show", "--stat", "--format="))
+        self.assertIn("A  wip.txt", self.git(repo, "status", "--porcelain"))
+        self.assertNotEqual(self.new("customers/acme/two").returncode, 0)
+        self.assertNotEqual(self.new("customers/acme/two/nested").returncode, 0)
+
+    def test_failure_rolls_back(self):
+        hook = self.root / "templates/githooks/pre-commit"
+        good = hook.read_text()
+        hook.write_text("#!/bin/sh\nexit 1\n")
+        self.assertNotEqual(self.new("customers/acme/one").returncode, 0)
+        self.assertFalse((self.root / "customers/acme").exists())
+        hook.write_text(good)
+        self.ok(self.new("customers/acme/one"))
+        repo = self.root / "customers/acme"
+        (repo / ".git/hooks/pre-commit").write_text("#!/bin/sh\nexit 1\n")
+        self.assertNotEqual(self.new("customers/acme/2026/two").returncode, 0)
+        self.assertFalse((repo / "2026").exists())
+        self.assertEqual(self.git(repo, "status", "--porcelain"), "")
+
+    def test_core_template_and_live_hook_files_match(self):
+        for name in ("settings.json", "copilot-hook.sh", "skills/capture-lesson/SKILL.md"):
+            self.assertEqual((SOURCE / ".claude" / name).read_text(), (SOURCE / "templates/claude-dir" / name).read_text())
+
+
+class GitHooks(Base):
+    def setUp(self):
+        super().setUp()
+        self.ok(self.run_("bash", "scripts/setup.sh"))
+        self.ok(self.new("customers/acme/one"))
+        self.repo = self.root / "customers/acme"
+
+    def test_secrets_are_blocked(self):
+        cases = {"a.txt": FAKE_TOKEN, "b.txt": 'client_secret = "' + "aB3dE5gH7j" * 3 + '"',
+                 "c.txt": "-----BEGIN PRIVATE " + "KEY-----\n" + "A" * 40, "d.pem": "x", "e.tfstate": "{}",
+                 "f.json": '{"d": "' + "a1B2" * 12 + '"}'}
+        for name, content in cases.items():
+            (self.repo / name).write_text(content)
+            self.git(self.repo, "add", "-f", "--", name)
+            result = self.run_("git", "-C", self.repo, "commit", "-F", "-", "--", name, stdin=MESSAGE % "one")
+            self.assertNotEqual(result.returncode, 0, name)
+            self.assertNotIn(FAKE_TOKEN, result.stderr)
+            self.git(self.repo, "rm", "-q", "--cached", "-f", name)
+
+    def test_placeholders_are_allowed(self):
+        (self.repo / ".env.example").write_text("OKTA_CLIENT_SECRET=<your-client-secret-goes-here>\nOKTA_API_TOKEN=your-api-token-placeholder\n")
+        (self.repo / "main.tf").write_text("client_secret = var.okta_client_secret_value_1\nid = \"00u1abcd2EFGH3ijkl45\"\n")
+        self.ok(self.commit(self.repo, ".env.example", "main.tf", scope="one"))
+
+    def test_message_format(self):
+        (self.repo / "x.txt").write_text("x")
+        self.git(self.repo, "add", "x.txt")
+        for message in ("update", "docs(one): no body", "docs(one): " + "x" * 80 + "\n\nWhat changed:\n- a\n\nWhy:\n- b",
+                        "docs(one): t\n\nWhat changed:\n\nWhy:\n- b"):
+            self.assertNotEqual(self.run_("git", "-C", self.repo, "commit", "-F", "-", stdin=message).returncode, 0, message)
+        self.ok(self.run_("git", "-C", self.repo, "commit", "-F", "-", stdin=MESSAGE % "one"))
+
+    def test_customer_files_cannot_enter_core(self):
+        shutil.rmtree(str(self.repo / ".git"))
+        self.git(self.root, "add", "-f", "customers/acme/one/adr.md")
+        self.assertNotEqual(self.run_("git", "-C", self.root, "commit", "-F", "-", stdin=MESSAGE % "core").returncode, 0)
+
+    def test_whole_core_workspace_passes_its_own_scan(self):
+        self.git(self.root, "add", "--", ".copilot-root", ".gitignore", ".claude", "ARCHITECTURE_PLAN.md", "CLAUDE.md",
+                 "README.md", "docs", "scripts", "templates", "tests")
+        self.ok(self.run_("git", "-C", self.root, "commit", "-F", "-", stdin=MESSAGE % "core"))
+        self.ok(self.run_("bash", "scripts/setup.sh"))
+
+
+class ClaudeHooks(Base):
+    def setUp(self):
+        super().setUp()
+        self.ok(self.run_("bash", "scripts/setup.sh"))
+        self.ok(self.new("customers/acme/one"))
+        self.ok(self.new("customers/globex/two"))
+        self.acme = self.root / "customers/acme/one"
+        self.globex = self.root / "customers/globex/two"
+
+    def hook(self, mode, event, start=None):
+        start = start or self.acme
+        event = dict({"session_id": "s1", "cwd": str(start)}, **event)
+        # Run exactly the command that settings.json gives Claude Code.
+        key = {"pre-tool": "PreToolUse", "post-tool": "PostToolUse", "stop": "Stop"}[mode]
+        command = json.loads((start / ".claude/settings.json").read_text())["hooks"][key][0]["hooks"][0]["command"]
+        return self.run_("bash", "-c", command, cwd=start, stdin=json.dumps(event), env=dict(self.env, CLAUDE_PROJECT_DIR=str(start)))
+
+    def tool(self, name, start=None, **data):
+        return self.hook("pre-tool", {"tool_name": name, "tool_input": data}, start).returncode
+
+    def test_bash_rules(self):
+        for command in ("git add -A", "git add .", "git -C x add --all", "git commit --no-verify -m x", "git commit -nm x", "git commit -am x",
+                        "git add -f .env", "git config core.hooksPath /dev/null", "curl -H 'Authorization: SSWS " + FAKE_TOKEN + "'",
+                        "cat ../../globex/two/adr.md", "cat " + str(self.globex).replace(" ", "\\ ") + "/adr.md", "ls " + '"' + str(self.globex) + '"'):
+            self.assertEqual(self.tool("Bash", command=command), 2, command)
+        for command in ("git add -- adr.md", "git add ./adr.md", "git commit -F - -- adr.md", "git commit -m 'docs: an example'", "npm test", "git diff --name-only"):
+            self.assertEqual(self.tool("Bash", command=command), 0, command)
+
+    def test_file_rules(self):
+        self.assertEqual(self.tool("Read", file_path=str(self.acme / "adr.md")), 0)
+        self.assertEqual(self.tool("Read", file_path=str(self.root / "templates/skills/stack-router.md")), 0)
+        self.assertEqual(self.tool("Read", file_path=str(self.globex / "adr.md")), 2)
+        self.assertEqual(self.tool("Read", file_path="../../globex/two/adr.md"), 2)
+        self.assertEqual(self.tool("Grep", pattern="x", path=str(self.root)), 2)
+        self.assertEqual(self.tool("Write", file_path=str(self.acme / "poc/.env"), content="x"), 2)
+        self.assertEqual(self.tool("Write", file_path=str(self.acme / "poc/.env.example"), content="A=<your-value>"), 0)
+        self.assertEqual(self.tool("Write", file_path=str(self.acme / "poc/a.py"), content=FAKE_TOKEN), 2)
+        self.assertEqual(self.tool("Edit", file_path=str(self.acme / "a"), old_string="a", new_string=FAKE_TOKEN), 2)
+        self.assertEqual(self.tool("Write", start=self.root, file_path=str(self.acme / "adr.md"), content="x"), 2)
+
+    def test_stop_reports_only_this_sessions_changes(self):
+        (self.acme / "mine.txt").write_text("the user was editing this")
+        self.tool("Bash", command="ls")
+        self.assertEqual(self.hook("stop", {"stop_hook_active": False}).returncode, 0)
+        (self.acme / "adr.md").write_text("changed")
+        result = self.hook("stop", {"stop_hook_active": False})
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("adr.md", result.stderr)
+        self.assertNotIn("mine.txt", result.stderr)
+        again = self.hook("stop", {"stop_hook_active": True})
+        self.assertEqual(again.returncode, 0)
+        self.assertIn("adr.md", json.loads(again.stdout)["systemMessage"])
+        self.ok(self.commit(self.root / "customers/acme", "one/adr.md", scope="one"))
+        self.assertEqual(self.hook("stop", {"stop_hook_active": False}).returncode, 0)
+
+    def test_post_edit_audit(self):
+        guide = self.acme / "handoff-guide.md"
+        event = {"tool_name": "Write", "tool_input": {"file_path": str(guide)}}
+        guide.write_text("# G\n\nOkta tokens never expire.\n")
+        self.assertEqual(self.hook("post-tool", event).returncode, 2)
+        guide.write_text("# G\n\nOkta issues the ID-JAG ([XAA](%s)).\n" % OKTA)
+        self.assertEqual(self.hook("post-tool", event).returncode, 0)
+
+    def test_broken_setup_blocks(self):
+        self.assertEqual(self.run_("bash", self.acme / ".claude/copilot-hook.sh", "pre-tool", stdin="not json").returncode, 2)
+        self.assertEqual(self.run_("bash", self.acme / ".claude/copilot-hook.sh", "pre-tool", stdin="{}",
+                                   env=dict(self.env, OKTA_COPILOT_ROOT="/nonexistent")).returncode, 2)
+
+
+class Citations(Base):
+    def setUp(self):
+        super().setUp()
+        self.refs = json.loads((self.root / "templates/standards-catalog.json").read_text())
+
+    def audit(self, text, *flags, refs=None):
+        (self.tmp / "d.md").write_text(text)
+        (self.tmp / "r.json").write_text(json.dumps(self.refs if refs is None else refs))
+        result = self.run_(sys.executable, "scripts/verify_citations.py", "--offline", *flags, self.tmp / "d.md", self.tmp / "r.json")
+        self.assertNotIn("Traceback", result.stderr)
+        return result.returncode, result.stdout
+
+    def test_good_document(self):
+        code, out = self.audit("# G\n\nOkta issues the ID-JAG ([XAA](%s)).\n\n## Draft\n\nThe ID-JAG draft ([draft 06](%s#section-1)) defines it.\n\n```\nhttps://acme.okta.com/oauth2\n```\n" % (OKTA, IDJAG), "--strict")
+        self.assertEqual(code, 0, out)
+
+    def test_bad_documents(self):
+        good = "# G\n\nOkta issues the ID-JAG ([XAA](%s)).\n\n" % OKTA
+        cases = {"no citations": "# G\n\nhello\n", "uncited section": good + "## B\n\nOkta tokens never expire.\n",
+                 "draft not labelled": good + "ID-JAG is [defined](%s).\n" % IDJAG, "title-only": good + "[PRM](%s)\n" % TITLE_ONLY,
+                 "bare": good + "See https://blog.example.com/x\n", "autolink": good + "See <https://blog.example.com/x>\n",
+                 "reference style": good + "See [x][1]\n\n[1]: https://blog.example.com/x\n",
+                 "unregistered": good + "[x](https://developer.okta.com/docs/other/)\n",
+                 "lookalike": good + "[x](https://developer.okta.com.evil.example/)\n"}
+        for name, text in cases.items():
+            self.assertEqual(self.audit(text)[0], 1, name)
+        self.assertIn("WARN", self.audit(good + "Okta tokens never expire.\n")[1])
+        self.assertEqual(self.audit(good + "Okta tokens never expire.\n", "--strict")[0], 1)
+        self.assertEqual(self.audit(good + "Okta tokens may expire. [REQUIRES TENANT VERIFICATION]\n", "--strict")[0], 0)
+
+    def test_parentheses_and_review(self):
+        url = "https://developer.okta.com/docs/a_(b)"
+        refs = [dict(self.refs[0], url=url)]
+        self.assertEqual(self.audit("Okta [x](%s).\n" % url, refs=refs)[0], 0)
+        self.assertIn("Recorded fact", self.audit("Okta [x](%s).\n" % url, "--review", refs=refs)[1])
+
+    def test_bad_registries(self):
+        base = self.refs[0]
+        bad = [[{}], {}, ["x"], [dict(base, url="https://example.com/x")], [dict(base, url="http://developer.okta.com/")],
+               [dict(base, date_accessed="2026-99-99")], [dict(base, date_accessed="2999-01-01")], [base, base],
+               [dict(base, extra="x")], [dict(base, source_type="blog")], [dict(base, url="https://github.com/okta-evil/x")],
+               [dict(base, url="https://github.com/okta/../evil/x")]]
+        for refs in bad:
+            self.assertEqual(self.audit("Okta [x](%s)\n" % OKTA, refs=refs)[0], 1, refs)
+
+    def test_fetch(self):
+        spec = importlib.util.spec_from_file_location("v", str(self.root / "scripts/verify_citations.py"))
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        module.time.sleep = lambda _seconds: None
+        counts = {"/flaky": 0}
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                redirects = {"/a/old": "/a/new", "/a/gone": "/", "/a/b/c": "/a/b", "/a/away": "http://localhost:%d/ok" % port}
+                if self.path in redirects:
+                    self.send_response(302)
+                    self.send_header("Location", redirects[self.path])
+                elif self.path == "/flaky":
+                    counts["/flaky"] += 1
+                    self.send_response(503 if counts["/flaky"] == 1 else 200)
+                else:
+                    self.send_response({"/empty": 204, "/missing": 404, "/denied": 403}.get(self.path, 200))
+                self.end_headers()
+
+            def log_message(self, *args):
+                pass
+
+        server = HTTPServer(("127.0.0.1", 0), Handler)
+        port = server.server_port
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        opener = module.urllib.request.build_opener(module.urllib.request.ProxyHandler({}))
+        module.urllib.request.urlopen = opener.open
+        base = "http://127.0.0.1:%d" % port
+        for path in ("/ok", "/flaky"):
+            self.assertEqual(module.fetch(base + path), (None, None), path)
+        for path in ("/empty", "/missing", "/denied", "/a/gone", "/a/b/c", "/a/away"):
+            self.assertTrue(module.fetch(base + path)[0], path)
+        self.assertIn("moved", module.fetch(base + "/a/old")[1])
+
+    def test_default_catalog_is_valid(self):
+        self.ok(self.run_(sys.executable, "scripts/verify_citations.py", "--registry-only", "templates/standards-catalog.json"))
+        urls = " ".join(item["url"] for item in self.refs)
+        for needed in ("rfc8693", "rfc9728", "identity-assertion", "client-id-metadata", "JWT-SVID", "modelcontextprotocol.io", "openid-connect-core"):
+            self.assertIn(needed, urls)
+
+
+if __name__ == "__main__":
+    unittest.main()
