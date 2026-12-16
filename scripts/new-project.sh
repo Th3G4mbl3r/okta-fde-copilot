@@ -157,4 +157,13 @@ DONE=1
 echo "Created project:  $TARGET"
 echo "Customer repo:    $REPO"
 echo "Stack:            $STACKS"
+if [[ "$SEEN" == ",okta-mcp," ]]; then
+  cat >&2 <<'EOF'
+
+Warning: okta-mcp is the only stack. Okta's MCP server has no tools for
+authorization servers, so it cannot inspect or configure their scopes, claims
+or access policies. For a token-flow POC, also add terraform, sdk-python,
+sdk-node, admin-api or ui-runbook to provisioning_stack in discovery.md.
+EOF
+fi
 echo "Next:             cd \"$TARGET\" && claude"

@@ -43,9 +43,10 @@
           "rfc",
           "internet-draft",
           "specification",
-          "vendor-doc"
+          "vendor-doc",
+          "source-repo"
         ],
-        "description": "Internet-Drafts can change and must be called drafts wherever they are cited."
+        "description": "Internet-Drafts can change and must be called drafts wherever they are cited. Use source-repo for code, SDKs and editors' working copies: they show behaviour or work in progress, not requirements."
       },
       "verification": {
         "type": "string",

@@ -51,8 +51,9 @@ This workspace provides a structured, citation-enforced, Git-audited engineering
 7. **Separation of Concerns (Customer Workspace vs. Second Brain):**
    - **Decision:** Keep customer project workspaces isolated under `<COPILOT_ROOT>` while exporting sanitized, client-anonymized knowledge notes into the external Second Brain via `templates/commands/capture-lesson.md`.
 8. **Trusted Primary Sources for Every In-Scope Standard (2026-12-15):**
-   - **Decision:** `templates/trusted-sources.json` lists the allowed hosts: Okta, RFC Editor, IETF Datatracker, OpenID Foundation, MCP, SPIFFE, IANA, OASIS SAML and the Okta Terraform provider. Every new project starts with `templates/standards-catalog.json` as its `references.json`.
+   - **Decision:** `templates/trusted-sources.json` lists the allowed hosts: Okta, RFC Editor, IETF Datatracker, IETF OAuth working group repositories, OpenID Foundation, MCP, SPIFFE, IANA, OASIS SAML and the Okta Terraform provider. Every new project starts with `templates/standards-catalog.json` as its `references.json`.
    - **Rationale:** The original list excluded SPIFFE and MCP. It also excluded ID-JAG and CIMD, which are IETF Internet-Drafts and not RFCs.
+   - **Repositories:** Official repositories are supporting evidence for behaviour, not requirements. Their links are pinned to a commit or version tag.
    - **Safeguards:** Drafts must be called drafts where they are cited. `title-only` entries cannot be cited until someone reads the source. A person compares claims with sources using `--review`, because no script can judge support.
 9. **One Git Repository Per Customer (2026-12-15):**
    - **Decision:** `<COPILOT_ROOT>` is the core repository and ignores `customers/`. Each `customers/<customer>/` folder is an independent repository that can hold several projects. `new-project.sh` creates it. No remote is added automatically.
@@ -191,3 +192,5 @@ Every AI assistant operating anywhere inside `<COPILOT_ROOT>` MUST obey these Gi
 | 2026-12-15 | Guardrails at every session start point (decision 10) | Version 1 listed the hooks as complete, but the files did not exist |
 | 2026-12-15 | `new-project.sh` and `verify_citations.py` rewritten | Version 1 marked both complete; testing found the defects listed in `docs/handover-brief.md` |
 | 2026-12-15 | Authorization server lookups removed from the Okta MCP skill | `okta-mcp-server` 1.1.8 has no tools for them |
+| 2026-12-15 | Official repositories added as supporting sources, with pinned GitHub links enforced | Six SPIFFE links to `main` and one unpinned Okta MCP link are superseded |
+| 2026-12-15 | Warning when `okta-mcp` is the only stack | New safeguard |

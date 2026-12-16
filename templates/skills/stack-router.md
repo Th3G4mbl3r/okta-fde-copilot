@@ -18,4 +18,6 @@ Deterministically select and load only the provisioning skill file(s) required f
 | `okta-mcp` | `okta-mcp-ops.md` | `./poc/mcp-operations-log.md` |
 | `ui-runbook` | `okta-ui-runbook.md` | `./poc/ui-runbook.md` |
 
-5. **Hybrid Stacks:** When `provisioning_stack` contains multiple tokens (e.g., `["terraform", "ui-runbook"]`), load each corresponding skill and explicitly partition Gate 3 deliverables into automated IaC/code vs. manual Admin Console steps.
+5. **`okta-mcp` Alone:** If it is the only stack and the POC needs an authorization server, scopes, claims or token exchange, **halt Gate 3** and ask the user which second stack to add. `okta-mcp-server` has no tools for these.
+6. **AI Agent Coverage (checked 2026-12-15, recheck before relying on it):** Okta Node SDK 8.4.0 can register AI agents and manage their connections. Python SDK 3.4.7 and Terraform provider 8.1.0 cannot. No Agent Gateway API was found in any of the three. Use `admin-api` or `ui-runbook` for anything missing.
+7. **Hybrid Stacks:** When `provisioning_stack` contains multiple tokens (e.g., `["terraform", "ui-runbook"]`), load each corresponding skill and explicitly partition Gate 3 deliverables into automated IaC/code vs. manual Admin Console steps.

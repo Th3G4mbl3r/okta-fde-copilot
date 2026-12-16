@@ -390,56 +390,62 @@
   {
     "id": "ref-spiffe-jwt-svid",
     "title": "The JWT SPIFFE Verifiable Identity Document",
-    "url": "https://github.com/spiffe/spiffe/blob/main/standards/JWT-SVID.md",
+    "url": "https://github.com/spiffe/spiffe/blob/14c9d4ff5094a8a6bd1613136bba3d4e46a799f7/standards/JWT-SVID.md",
     "date_accessed": "2026-12-15",
     "key_fact": "The aud and exp claims must be present. Validators must reject a token that lacks either claim or whose aud does not include the validator.",
     "source_type": "specification",
-    "verification": "fact-checked"
+    "verification": "fact-checked",
+    "version": "2026-12-07 commit"
   },
   {
     "id": "ref-spiffe-id",
     "title": "The SPIFFE Identity and Verifiable Identity Document",
-    "url": "https://github.com/spiffe/spiffe/blob/main/standards/SPIFFE-ID.md",
+    "url": "https://github.com/spiffe/spiffe/blob/14c9d4ff5094a8a6bd1613136bba3d4e46a799f7/standards/SPIFFE-ID.md",
     "date_accessed": "2026-12-15",
     "key_fact": "Title only: The SPIFFE Identity and Verifiable Identity Document. Read it and replace this with the specific requirement relied on.",
     "source_type": "specification",
-    "verification": "title-only"
+    "verification": "title-only",
+    "version": "2026-12-07 commit"
   },
   {
     "id": "ref-spiffe-workload-api",
     "title": "The SPIFFE Workload API",
-    "url": "https://github.com/spiffe/spiffe/blob/main/standards/SPIFFE_Workload_API.md",
+    "url": "https://github.com/spiffe/spiffe/blob/14c9d4ff5094a8a6bd1613136bba3d4e46a799f7/standards/SPIFFE_Workload_API.md",
     "date_accessed": "2026-12-15",
     "key_fact": "Title only: The SPIFFE Workload API. Read it and replace this with the specific requirement relied on.",
     "source_type": "specification",
-    "verification": "title-only"
+    "verification": "title-only",
+    "version": "2026-12-07 commit"
   },
   {
     "id": "ref-spiffe-trust-domain",
     "title": "The SPIFFE Trust Domain and Bundle",
-    "url": "https://github.com/spiffe/spiffe/blob/main/standards/SPIFFE_Trust_Domain_and_Bundle.md",
+    "url": "https://github.com/spiffe/spiffe/blob/14c9d4ff5094a8a6bd1613136bba3d4e46a799f7/standards/SPIFFE_Trust_Domain_and_Bundle.md",
     "date_accessed": "2026-12-15",
     "key_fact": "Title only: The SPIFFE Trust Domain and Bundle. Read it and replace this with the specific requirement relied on.",
     "source_type": "specification",
-    "verification": "title-only"
+    "verification": "title-only",
+    "version": "2026-12-07 commit"
   },
   {
     "id": "ref-spiffe-federation",
     "title": "SPIFFE Federation",
-    "url": "https://github.com/spiffe/spiffe/blob/main/standards/SPIFFE_Federation.md",
+    "url": "https://github.com/spiffe/spiffe/blob/14c9d4ff5094a8a6bd1613136bba3d4e46a799f7/standards/SPIFFE_Federation.md",
     "date_accessed": "2026-12-15",
     "key_fact": "Title only: SPIFFE Federation. Read it and replace this with the specific requirement relied on.",
     "source_type": "specification",
-    "verification": "title-only"
+    "verification": "title-only",
+    "version": "2026-12-07 commit"
   },
   {
     "id": "ref-spiffe-x509-svid",
     "title": "The X.509 SPIFFE Verifiable Identity Document",
-    "url": "https://github.com/spiffe/spiffe/blob/main/standards/X509-SVID.md",
+    "url": "https://github.com/spiffe/spiffe/blob/14c9d4ff5094a8a6bd1613136bba3d4e46a799f7/standards/X509-SVID.md",
     "date_accessed": "2026-12-15",
     "key_fact": "Title only: The X.509 SPIFFE Verifiable Identity Document. Read it and replace this with the specific requirement relied on.",
     "source_type": "specification",
-    "verification": "title-only"
+    "verification": "title-only",
+    "version": "2026-12-07 commit"
   },
   {
     "id": "ref-okta-xaa",
@@ -489,11 +495,161 @@
   {
     "id": "ref-okta-mcp-server",
     "title": "Okta MCP Server source and README",
-    "url": "https://github.com/okta/okta-mcp-server",
+    "url": "https://github.com/okta/okta-mcp-server/tree/5acdcde1a1287d1f033e71b993e29fe9a6509821",
     "date_accessed": "2026-12-15",
-    "key_fact": "Okta's MCP server, published to PyPI as okta-mcp-server. It loads only tools whose scopes are listed in OKTA_SCOPES. The PyPI package needs Python 3.13 or later.",
-    "source_type": "vendor-doc",
+    "key_fact": "Okta's MCP server, published to PyPI as okta-mcp-server. It loads only tools whose scopes are listed in OKTA_SCOPES, and has no tools for authorization servers. The PyPI package needs Python 3.13 or later.",
+    "source_type": "source-repo",
     "verification": "fact-checked",
     "version": "1.1.8"
+  },
+  {
+    "id": "ref-mcp-enterprise-managed-auth",
+    "title": "MCP extension: Enterprise-Managed Authorization",
+    "url": "https://github.com/modelcontextprotocol/ext-auth/blob/7b5b697afaf985f029c25b70147c9689d75e0ab6/specification/stable/enterprise-managed-authorization/2026-07-28/enterprise-managed-authorization.mdx",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Stable MCP extension that applies the ID-JAG draft to MCP. The client exchanges an identity assertion at the enterprise IdP for an ID-JAG, then presents it to the MCP server's authorization server for an access token.",
+    "source_type": "specification",
+    "verification": "fact-checked",
+    "version": "2026-07-28"
+  },
+  {
+    "id": "ref-mcp-client-credentials",
+    "title": "MCP extension: OAuth Client Credentials",
+    "url": "https://github.com/modelcontextprotocol/ext-auth/blob/7b5b697afaf985f029c25b70147c9689d75e0ab6/specification/stable/oauth-client-credentials/2026-07-28/oauth-client-credentials.mdx",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Stable, optional MCP extension for machine-to-machine authentication without user interaction, designed for HTTP-based transports.",
+    "source_type": "specification",
+    "verification": "fact-checked",
+    "version": "2026-07-28"
+  },
+  {
+    "id": "ref-mcp-workload-identity",
+    "title": "MCP extension: Workload Identity Federation (experimental)",
+    "url": "https://github.com/modelcontextprotocol/ext-auth/blob/7b5b697afaf985f029c25b70147c9689d75e0ab6/specification/experimental/workload-identity-federation.mdx",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Experimental MCP extension that may change or be withdrawn without notice. Lets a workload acting as itself get an access token without client registration or a long-lived credential.",
+    "source_type": "specification",
+    "verification": "fact-checked",
+    "version": "2026-12-07 commit"
+  },
+  {
+    "id": "ref-mcp-spec-source",
+    "title": "MCP specification source: Authorization",
+    "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/blob/5f5440bb26a62e2cf3440b92da5a667efa03b267/docs/specification/2026-07-28/basic/authorization/index.mdx",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Source file for the published 2026-07-28 MCP authorization page. Cite the published page for requirements.",
+    "source_type": "source-repo",
+    "verification": "fact-checked",
+    "version": "2026-07-28"
+  },
+  {
+    "id": "ref-okta-terraform-auth-server-rule",
+    "title": "Okta Terraform provider: okta_auth_server_policy_rule",
+    "url": "https://github.com/okta/terraform-provider-okta/blob/5ad70fbad0f8e78c5cc195f4c152b30e775237fc/docs/resources/auth_server_policy_rule.md",
+    "date_accessed": "2026-12-15",
+    "key_fact": "grant_type_whitelist accepts the token-exchange grant type, marked Early Access. Version 8.1.0 docs and code do not mention AI agents, Agent Gateway or Cross App Access.",
+    "source_type": "source-repo",
+    "verification": "fact-checked",
+    "version": "8.1.0"
+  },
+  {
+    "id": "ref-okta-sdk-nodejs",
+    "title": "Okta Node.js Management SDK",
+    "url": "https://github.com/okta/okta-sdk-nodejs/tree/fca30130114458e10a95f319d20c4c4cacbebcf9",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Includes APIs for authorization servers and for AI agent registration, connections and public keys under /workload-principals/api/v1/ai-agents.",
+    "source_type": "source-repo",
+    "verification": "fact-checked",
+    "version": "8.4.0"
+  },
+  {
+    "id": "ref-okta-sdk-python",
+    "title": "Okta Python Management SDK",
+    "url": "https://github.com/okta/okta-sdk-python/tree/4c88ee6b16eb2a1b082a63f32dc535dc53de456c",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Includes an authorization server API. It has no API modules for AI agents or Agent Gateway.",
+    "source_type": "source-repo",
+    "verification": "fact-checked",
+    "version": "3.4.7"
+  },
+  {
+    "id": "ref-okta-jwt-verifier-python",
+    "title": "Okta JWT Verifier for Python",
+    "url": "https://github.com/okta/okta-jwt-verifier-python/tree/9881214eb2d1113f06c7d32161c66dd04410d056",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Verifies tokens issued by Okta, with separate access token and ID token verifiers. The 0.x series is marked as a beta release.",
+    "source_type": "source-repo",
+    "verification": "fact-checked",
+    "version": "0.5.0"
+  },
+  {
+    "id": "ref-okta-jwt-verifier-js",
+    "title": "Okta JWT Verifier for Node.js",
+    "url": "https://github.com/okta/okta-jwt-verifier-js/tree/701353c47cddc36d2b61da6d5fd25d120ac9ada5",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Checks an access token's signature, expiry, aud and iss. It verifies access tokens issued by custom authorization servers.",
+    "source_type": "source-repo",
+    "verification": "fact-checked",
+    "version": "4.1.0"
+  },
+  {
+    "id": "ref-okta-openapi",
+    "title": "Okta Management API OpenAPI specification",
+    "url": "https://github.com/okta/okta-management-openapi-spec/tree/ec20a8e9f2f204912d9b0f03a866ea5d181e69d5/dist/current",
+    "date_accessed": "2026-12-15",
+    "key_fact": "The OpenAPI specification Okta uses to build its Management SDKs. A snapshot generated from the Okta Management API.",
+    "source_type": "source-repo",
+    "verification": "fact-checked",
+    "version": "2026.44.0"
+  },
+  {
+    "id": "ref-editors-id-jag",
+    "title": "Editors' working copy: draft-ietf-oauth-identity-assertion-authz-grant",
+    "url": "https://github.com/oauth-wg/oauth-identity-assertion-authz-grant/blob/e47d7781fd85ac55660ed52af4e9e38d08b3368d/draft-ietf-oauth-identity-assertion-authz-grant.md",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Working copy that can contain unpublished edits. Use it to see what is changing. Cite the Datatracker draft for requirements.",
+    "source_type": "source-repo",
+    "verification": "fact-checked",
+    "version": "2026-11-09 commit"
+  },
+  {
+    "id": "ref-editors-cimd",
+    "title": "Editors' working copy: draft-ietf-oauth-client-id-metadata-document",
+    "url": "https://github.com/oauth-wg/draft-ietf-oauth-client-id-metadata-document/blob/50816b9f7c086170828dedcc82b4ad9af6a3029c/draft-ietf-oauth-client-id-metadata-document.md",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Working copy that can contain unpublished edits. Use it to see what is changing. Cite the Datatracker draft for requirements.",
+    "source_type": "source-repo",
+    "verification": "fact-checked",
+    "version": "2026-11-02 commit"
+  },
+  {
+    "id": "ref-editors-identity-chaining",
+    "title": "Editors' working copy: draft-ietf-oauth-identity-chaining",
+    "url": "https://github.com/oauth-wg/oauth-identity-chaining/blob/c94ed3b88ae4823277f70021f5255bbc9c927147/draft-ietf-oauth-identity-chaining.md",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Working copy that can contain unpublished edits. Use it to see what is changing. Cite the Datatracker draft for requirements.",
+    "source_type": "source-repo",
+    "verification": "fact-checked",
+    "version": "2026-07-13 commit"
+  },
+  {
+    "id": "ref-editors-transaction-tokens",
+    "title": "Editors' working copy: draft-ietf-oauth-transaction-tokens",
+    "url": "https://github.com/oauth-wg/oauth-transaction-tokens/blob/6969bbec1ad6b8df576f3eaab5f0ccf5f7248d0c/draft-ietf-oauth-transaction-tokens.md",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Working copy that can contain unpublished edits. Use it to see what is changing. Cite the Datatracker draft for requirements.",
+    "source_type": "source-repo",
+    "verification": "fact-checked",
+    "version": "2026-08-12 commit"
+  },
+  {
+    "id": "ref-editors-oauth-2-1",
+    "title": "Editors' working copy: draft-ietf-oauth-v2-1",
+    "url": "https://github.com/oauth-wg/oauth-v2-1/blob/bcaaf0fb7763ea46efbeb99671f2e91ae4ba7eb7/draft-ietf-oauth-v2-1.md",
+    "date_accessed": "2026-12-15",
+    "key_fact": "Working copy that can contain unpublished edits. Use it to see what is changing. Cite the Datatracker draft for requirements.",
+    "source_type": "source-repo",
+    "verification": "fact-checked",
+    "version": "2026-12-11 commit"
   }
 ]

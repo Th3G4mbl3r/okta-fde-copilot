@@ -73,6 +73,14 @@ class Scaffold(Base):
             self.assertNotIn("{{", made.read_text())
         self.assertTrue((acme / "gateway/.claude/settings.json").exists())
 
+    def test_okta_mcp_alone_warns(self):
+        alone = self.new("customers/acme/one", "okta-mcp")
+        self.ok(alone)
+        self.assertIn("okta-mcp is the only stack", alone.stderr)
+        paired = self.new("customers/acme/two", "okta-mcp,admin-api")
+        self.ok(paired)
+        self.assertNotIn("Warning", paired.stderr)
+
     def test_invalid_input_creates_nothing(self):
         for path, stack in [("customers/acme/x", "terrafrom"), ("customers/acme/x", ""), ("customers/acme/x", ","),
                             ("customers/acme/x", "terraform,terraform"), ("../escaped/x", "terraform"), ("customers/../x", "terraform"),
@@ -256,6 +264,20 @@ class Citations(Base):
         self.assertEqual(self.audit(good + "Okta tokens never expire.\n", "--strict")[0], 1)
         self.assertEqual(self.audit(good + "Okta tokens may expire. [REQUIRES TENANT VERIFICATION]\n", "--strict")[0], 0)
 
+    def test_repository_rules(self):
+        def only(kind):
+            return next(item for item in self.refs if item["id"] == kind)["url"]
+        sdk, editors = only("ref-okta-sdk-nodejs"), only("ref-editors-id-jag")
+        self.assertEqual(self.audit("The Okta SDK manages AI agents ([source](%s)).\n" % sdk)[0], 0)
+        self.assertEqual(self.audit("Okta clients MUST do this ([source](%s)).\n" % sdk)[0], 1)
+        self.assertEqual(self.audit("Okta clients MUST do this ([source](%s), [XAA](%s)).\n" % (sdk, OKTA))[0], 0)
+        self.assertEqual(self.audit("ID-JAG is [changing](%s).\n" % editors)[0], 1)
+        self.assertEqual(self.audit("The ID-JAG draft is [changing](%s).\n" % editors)[0], 0)
+        repo = "https://github.com/okta/okta-mcp-server"
+        for suffix, expected in (("", 1), ("/blob/main/README.md", 1), ("/tree/v1", 1), ("/tree/v1.1.8", 0), ("/releases/tag/v1.1.8", 0), ("/blob/" + "a" * 40 + "/README.md", 0)):
+            refs = [dict(self.refs[0], url=repo + suffix)]
+            self.assertEqual(self.audit("Okta [x](%s).\n" % refs[0]["url"], refs=refs)[0], expected, suffix)
+
     def test_parentheses_and_review(self):
         url = "https://developer.okta.com/docs/a_(b)"
         refs = [dict(self.refs[0], url=url)]
@@ -266,8 +288,8 @@ class Citations(Base):
         base = self.refs[0]
         bad = [[{}], {}, ["x"], [dict(base, url="https://example.com/x")], [dict(base, url="http://developer.okta.com/")],
                [dict(base, date_accessed="2026-99-99")], [dict(base, date_accessed="2999-01-01")], [base, base],
-               [dict(base, extra="x")], [dict(base, source_type="blog")], [dict(base, url="https://github.com/okta-evil/x")],
-               [dict(base, url="https://github.com/okta/../evil/x")]]
+               [dict(base, extra="x")], [dict(base, source_type="blog")], [dict(base, url="https://github.com/okta-evil/x/tree/v1.0")],
+               [dict(base, url="https://github.com/okta/../evil/x/tree/v1.0")]]
         for refs in bad:
             self.assertEqual(self.audit("Okta [x](%s)\n" % OKTA, refs=refs)[0], 1, refs)
 

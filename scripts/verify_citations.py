@@ -92,6 +92,15 @@ def is_trusted(url, trusted):
     return False
 
 
+def is_pinned(url):
+    """A GitHub link must name a full commit or a version tag, not a branch."""
+    parts = urllib.parse.urlsplit(url)
+    if parts.netloc.lower() != "github.com":
+        return True
+    return bool(re.match(
+        r"^/[^/]+/[^/]+/(?:(?:blob|tree)/(?:[0-9a-f]{40}|v?\d+(?:[.-]\d+)+)(?:/|$)|releases/tag/[^/]+/?$)", parts.path))
+
+
 def normalise(url):
     """Ignore the fragment and a trailing slash when matching the registry."""
     return url.split("#")[0].rstrip("/")
@@ -116,6 +125,8 @@ def load_registry(path, trusted, report):
             report.error("duplicate URL: " + url)
         if not is_trusted(url, trusted):
             report.error("%s is not a trusted source: %s" % (name, url))
+        if not is_pinned(url):
+            report.error("%s must link to a commit or version tag, not a branch: %s" % (name, url))
         try:
             if date.fromisoformat(str(item.get("date_accessed"))) > date.today():
                 report.error("%s has a future date_accessed" % name)
@@ -199,8 +210,12 @@ def audit_document(path, registry, trusted, strict, report):
             cited.append(url)
             uses.append((line, block, url))
             item = registry.get(normalise(url))
-            if item and item.get("source_type") == "internet-draft" and not re.search(r"(?i)\bdraft\b", re.sub(r"https?://\S+", "", block)):
+            is_draft = item and (item.get("source_type") == "internet-draft" or "//github.com/oauth-wg/" in url)
+            if is_draft and not re.search(r"(?i)\bdraft\b", re.sub(r"https?://\S+", "", block)):
                 report.error("line %d: %s is an Internet-Draft. Say 'draft' in the text." % (line, item["id"]))
+        kinds = [registry.get(normalise(url), {}).get("source_type") for url in urls]
+        if kinds and all(kind == "source-repo" for kind in kinds) and re.search(r"\b(?:MUST|SHALL|REQUIRED|SHOULD)\b", block):
+            report.error("line %d: a requirement cites only a source repository. Cite the published specification." % line)
         if EXEMPT_SECTIONS.match(section) or header_row or not TECHNICAL.search(re.sub(r"https?://\S+", "", block)):
             continue
         state["technical"] = True
