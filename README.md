@@ -4,7 +4,7 @@ A workspace for running Okta-for-AI-agents customer POCs with Claude Code. The f
 
 ## Set up (macOS)
 
-You need Git, Python 3.9 or later, and Claude Code. The Okta MCP server also needs [`uv`](https://docs.astral.sh/uv/).
+You need Git, Python 3.9 or later, Claude Code, and Docker Desktop with Docker Engine 28 or later.
 
 1. Extract the archive, open a terminal in that folder, and run:
 
@@ -24,7 +24,7 @@ You need Git, Python 3.9 or later, and Claude Code. The Okta MCP server also nee
 3. Commit the workspace. If you are upgrading from an earlier version, follow `docs/git-commit-guide.md` instead:
 
    ```bash
-   git add -- .copilot-root .gitignore .claude ARCHITECTURE_PLAN.md CLAUDE.md README.md docs scripts templates tests
+   git add -- .copilot-root .gitignore .claude ARCHITECTURE_PLAN.md CLAUDE.md README.md docs sandbox scripts templates tests
    git diff --cached --stat
    git commit -F - <<'EOF'
    chore(core): initialize Okta AI SE Copilot workspace
@@ -43,39 +43,63 @@ You need Git, Python 3.9 or later, and Claude Code. The Okta MCP server also nee
 
 ```bash
 ./scripts/new-project.sh customers/acme/agent-gateway terraform
-cd customers/acme/agent-gateway
-claude
+./scripts/open-project.sh --test customers/acme/agent-gateway
+./scripts/open-project.sh customers/acme/agent-gateway
 ```
 
-- `customers/acme/` becomes its own Git repository. Later Acme projects go in the same one.
-- Use a comma for several stacks: `terraform,ui-runbook`.
-- **Start Claude Code in the project folder.** It reads hooks only from the folder where it starts.
-- Run `/hooks` in Claude Code to confirm the guardrails loaded.
+1. The first command creates the project. `customers/acme/` is its own Git repository, shared by later Acme projects.
+2. The second builds the container and checks that its limits work. **Do not use it for customer work unless it says PASS.** Run it again after Docker or workspace updates.
+3. The third opens Claude Code in that customer's container. The first time, it asks for the Okta org and client ID, then you sign in to Claude and Okta using links.
 
-### Back up a customer repository
+Files, sign-ins and history are kept when you exit. The container itself is removed.
 
-No remote is added for you. Create a **private** repository for that customer, then:
+| To do this | Add |
+| :--- | :--- |
+| Continue the last conversation | `-- --continue` at the end |
+| Open a shell in the container | `--shell` |
+| Install Python or Node packages this session | `--allow-packages` |
+| Reach one more site this session | `--allow-host api.example.com` |
+| Change the Okta org or client ID | `--configure` |
+| See the Docker command without running it | `--dry-run` |
+
+### Rules that keep the sandbox useful
+
+- **Do not start `claude` directly in a customer folder.** That bypasses the container.
+- **Do not run Git or project scripts in a customer folder from your Mac.** The container can write there, so a planted setting or script would run with your access. Use `--shell` for Git, and `backup-customer.sh` to push.
+- **Approved sites are not risk-free.** Claude can still send what it reads to any approved site, including in web searches.
+
+### Back up a customer
 
 ```bash
-git -C customers/acme remote add origin <private-repository-url>
-git -C customers/acme push -u origin main
+./scripts/backup-customer.sh customers/acme <private-repository-address>
 ```
+
+Give the address once. Later, leave it out. The script checks the folder for tampering, copies the commits to `.sandbox/backups/`, scans them for secrets, and pushes from there.
 
 The core repository ignores `customers/`, so pushing it does not back up customer work.
 
-After cloning a customer repository onto another machine, put it under `customers/` and install its Git hooks, because Git does not clone them:
+### Restore a customer on another Mac
 
 ```bash
+git clone <private-repository-address> customers/acme
 cp templates/githooks/* customers/acme/.git/hooks/
 git -C customers/acme config core.hooksPath .git/hooks
 ```
 
-## Connect Okta MCP (optional)
+### Remove a customer's sign-ins and Claude history
 
-- **Claude Code:** copy `templates/mcp/claude_code_mcp.example.json` to `.mcp.json` in the project folder and fill in that customer's org. Git ignores this file.
-- **Claude Desktop:** use `templates/mcp/claude_desktop_config.example.json`. Give it one customer's folder, not all of `customers/`.
+```bash
+docker volume rm okta-copilot-acme-state
+```
 
-Both examples request read-only scopes and pin the server version.
+### Free disk space after updates
+
+Each update builds a new shared image. List them with `docker image ls okta-copilot`, then remove old ones with `docker image rm okta-copilot:<tag>`.
+
+## Connect Okta MCP
+
+- **In the container:** enter the client ID when asked. Claude gets read-only scopes. To change them, edit `okta_scopes` in `.sandbox/<customer>.json` on your Mac. Claude cannot see or change that file.
+- **In Claude Desktop:** this runs outside the container. Use `templates/mcp/claude_desktop_config.example.json` and give it one customer's folder.
 
 ## Check citations and claims
 

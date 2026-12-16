@@ -107,18 +107,7 @@ class TextExtractor(html.parser.HTMLParser):
             self.parts.append(data)
 
 
-def readable_url(url):
-    """Use the raw file for a pinned GitHub link. None means not reviewable."""
-    parts = urllib.parse.urlsplit(url)
-    if parts.netloc.lower() != "github.com":
-        return url.split("#")[0]
-    match = re.match(r"^/([^/]+/[^/]+)/(blob|tree)/([^/]+)/?(.*)$", parts.path)
-    if not match:
-        return None
-    repo, kind, ref, path = match.groups()
-    if kind == "tree":
-        path = (path.rstrip("/") + "/README.md").lstrip("/")
-    return "https://raw.githubusercontent.com/%s/%s/%s" % (repo, ref, path)
+readable_url = vc.readable_url
 
 
 def page_text(url, trusted):

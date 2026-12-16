@@ -68,6 +68,13 @@ This workspace provides a structured, citation-enforced, Git-audited engineering
     - **Rationale:** A reachable page is not proof of support, and the agent that wrote a claim should not be the one to check it.
     - **Safeguards:** Quotes must appear on the page. Only a person can accept an exception. Results are committed in `claim-review.json`.
     - **Limit:** The reviewer can be wrong. Score it with `--benchmark` before relying on it.
+12. **One Container Per Customer (2026-12-15):**
+    - **Decision:** `scripts/open-project.sh` runs Claude Code in a disposable Docker container. Only that customer's folder is writable. Core files, Git settings, Git hooks and `.claude/` are read-only. Other customers, the core Git history and `.sandbox/` are not mounted.
+    - **Network:** The container has no route out except a small proxy that allows exact host names on port 443: Claude, the citation sources and that customer's Okta org.
+    - **State:** Claude and Okta sign-ins are kept in one Docker volume per customer. Okta settings stay in `.sandbox/` on the host.
+    - **Git:** The host never runs ordinary Git commands in a customer folder without checking it first. `scripts/backup-customer.sh` copies commits to a private store, scans them and pushes from there.
+    - **Limits:** Data can still leave through an approved site or a web search. Claude can read its own sign-in tokens. The proxy sees host names, not content.
+    - **Rationale:** Options, costs and rejected designs are in `docs/decision-log.md`, D11 to D13.
 
 ---
 
@@ -89,6 +96,8 @@ This workspace provides a structured, citation-enforced, Git-audited engineering
 │   ├── decision-log.md                # Why decisions were made, and alternatives
 │   ├── git-commit-guide.md            # Setup and Git commands, in order
 │   └── handover-brief.md              # Audit of the original Gemini workspace
+├── sandbox/                           # Shared container image, network proxy, self-test
+├── .sandbox/                          # Host only, ignored by Git: settings and backups
 ├── templates/
 │   ├── CLAUDE.md                      # Project AI instructions
 │   ├── discovery.md, adr.md           # Project starter documents
@@ -106,7 +115,10 @@ This workspace provides a structured, citation-enforced, Git-audited engineering
 │   ├── setup.sh                       # Prepares the core repository
 │   ├── new-project.sh                 # Creates customer repositories and projects
 │   ├── verify_citations.py            # Citation audit
-│   └── review_claims.py               # Agent review of claim support
+│   ├── review_claims.py               # Agent review of claim support
+│   ├── open-project.sh                # Opens a project in its customer's container
+│   ├── backup-customer.sh             # Checks, scans and pushes a customer repository
+│   └── sandbox.py                     # Implements both
 ├── tests/                             # Automated tests and the reviewer benchmark
 └── customers/                         # Ignored by the core repository
     └── <customer>/                    # SEPARATE Git repository for this customer
@@ -156,6 +168,7 @@ Every AI assistant operating anywhere inside `<COPILOT_ROOT>` MUST obey these Gi
 1. **Phase 0 — Project Scaffolding (`scripts/new-project.sh`):**
    - Run `./scripts/new-project.sh customers/<customer>/<project> <stack>[,<stack>]`. The stack is required.
    - Creates the customer repository if it is new, then the project. `references.json` starts with the standards catalog. The project commit is `chore(<project-slug>): scaffold POC workspace`. If any step fails, everything it created is removed.
+   - Open the project with `./scripts/open-project.sh customers/<customer>/<project>`. Phases 1 to 6 run in the container.
 2. **Phase 1 — Discovery & Second Brain Lookup (Gate 1):**
    - Populate `discovery.md` with customer goals, IdP topology, AI agent architecture, and `provisioning_stack`.
    - Query the user's Second Brain for prior Okta AI patterns and known tenant caveats.
@@ -184,14 +197,15 @@ Every AI assistant operating anywhere inside `<COPILOT_ROOT>` MUST obey these Gi
 ---
 
 ## 6. Current Implementation Status & Remaining Backlog
-- **Built and covered by `tests/test_workspace.py`:** `new-project.sh`, `setup.sh`, `verify_citations.py`, `review_claims.py` (with a fake reviewer), the Claude Code hooks (with simulated events) and the Git hooks.
+- **Built and covered by `tests/`:** `new-project.sh`, `setup.sh`, `verify_citations.py`, `review_claims.py` (with a fake reviewer), `sandbox.py` (with a fake Docker), the network proxy, the Claude Code hooks (with simulated events) and the Git hooks.
 - **Written but not tested end to end:** skills, `CLAUDE.md` files, MCP configs and the gate workflow. A trial with a fictional customer is still needed.
 - **Pending backlog:**
   1. **Score the reviewer** with `python3 scripts/review_claims.py --benchmark`.
-  2. **Run the tests on macOS** and confirm the hooks fire in a live Claude Code session.
-  3. **Check the catalog links** with `python3 scripts/verify_citations.py --links templates/standards-catalog.json`.
-  4. **Second Brain Schema Alignment:** Customize `templates/commands/capture-lesson.md` and the project `CLAUDE.md` Gate 1 lookup to match the user's Second Brain path, YAML frontmatter keys and linking conventions.
-  5. **Fictional customer trial** through all gates.
+  2. **Test the container** with `scripts/open-project.sh --test`, then a real Claude and Okta sign-in.
+  3. **Run the tests on macOS** and confirm the hooks fire in a live Claude Code session.
+  4. **Check the catalog links** with `python3 scripts/verify_citations.py --links templates/standards-catalog.json`.
+  5. **Second Brain Schema Alignment:** Customize `templates/commands/capture-lesson.md` and the project `CLAUDE.md` Gate 1 lookup to match the user's Second Brain path, YAML frontmatter keys and linking conventions.
+  6. **Fictional customer trial** through all gates.
 
 ---
 
@@ -208,3 +222,4 @@ Every AI assistant operating anywhere inside `<COPILOT_ROOT>` MUST obey these Gi
 | 2026-12-15 | Warning when `okta-mcp` is the only stack | New safeguard |
 | 2026-12-15 | Agent claim reviewer at Gates 2 and 5 (decision 11) | The manual `--review` step is superseded |
 | 2026-12-15 | Decision log and Git commit guide added | Reasons and alternatives now live in `docs/decision-log.md` |
+| 2026-12-15 | One container per customer (decision 12) | Running Claude Code directly in a project folder, and pushing customer repositories with plain Git, are superseded |

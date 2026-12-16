@@ -8,7 +8,7 @@ command -v git >/dev/null || { echo "Error: git is required." >&2; exit 1; }
 python3 -c 'import sys; sys.exit(sys.version_info < (3, 9))' 2>/dev/null \
   || { echo "Error: python3 3.9 or later is required." >&2; exit 1; }
 
-chmod +x scripts/*.sh scripts/*.py .claude/copilot-hook.sh templates/claude-dir/copilot-hook.sh templates/githooks/*
+chmod +x sandbox/*.sh scripts/*.sh scripts/*.py .claude/copilot-hook.sh templates/claude-dir/copilot-hook.sh templates/githooks/*
 if [[ ! -e .git ]]; then
   git init -q
   git symbolic-ref HEAD refs/heads/main

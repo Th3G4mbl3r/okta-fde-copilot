@@ -12,16 +12,18 @@ You are working inside the root repository (`<COPILOT_ROOT>`) of the **Okta AI S
 - Read `./docs/decision-log.md` before changing a design decision, so that you know which options were already rejected and why.
 
 ## 2. Mandatory Git Version Control (Root & Core Files)
-- Every time you create, update, or delete any file in this repository—including `./README.md`, `./tests/**`, `./docs/**`, `./ARCHITECTURE_PLAN.md`, `./CLAUDE.md`, `./.gitignore`, `./.claude/**`, `./templates/**`, or `./scripts/**`—you MUST immediately follow `./templates/skills/git-committer.md` and create an atomic Git commit before ending your response.
+- Every time you create, update, or delete any file in this repository—including `./README.md`, `./sandbox/**`, `./tests/**`, `./docs/**`, `./ARCHITECTURE_PLAN.md`, `./CLAUDE.md`, `./.gitignore`, `./.claude/**`, `./templates/**`, or `./scripts/**`—you MUST immediately follow `./templates/skills/git-committer.md` and create an atomic Git commit before ending your response.
 - Stage only the specific files modified in your turn (`git add <file1> <file2>`). Never use `git add -A`, `git add .` or `git commit -a`.
 - Use scope `core` in the commit subject line (e.g., `docs(core): update ARCHITECTURE_PLAN.md with Second Brain schema`) and include detailed `What changed:` and `Why:` sections in the commit body.
 
 ## 3. Working Inside Customer Projects
 - **Each `customers/<customer>/` folder is a separate Git repository.** The core repository ignores `customers/`. Never commit customer files to the core repository, and never put two customers in one repository.
+- **Treat customer folders as untrusted from outside the container.** Never run Git or project scripts in them from a core session. Use `scripts/backup-customer.sh` and `scripts/new-project.sh`, which check the folder first.
 - Never copy customer names, tenant details or files into core files or commit messages.
-- Never create customer POC files directly in the workspace root. Scaffold new projects using `./scripts/new-project.sh customers/<customer>/<project> <stack>[,<stack>]` and execute customer work inside that project's directory using its local `CLAUDE.md`. Start Claude Code in the project folder, because it reads hooks only from the folder where the session starts.
+- Never create customer POC files directly in the workspace root. Scaffold new projects using `./scripts/new-project.sh customers/<customer>/<project> <stack>[,<stack>]` and execute customer work inside that project's directory using its local `CLAUDE.md`. The user opens projects with `./scripts/open-project.sh`, which runs Claude Code in that customer's container.
 
 ## 4. Testing Core Changes
+- After changing `sandbox/` or `scripts/sandbox.py`, also ask the user to run `./scripts/open-project.sh --test` on a project.
 - After changing `scripts/`, `.claude/`, `templates/githooks/`, `templates/claude-dir/`, the schema or the trusted sources, run `python3 -m unittest discover -s tests`. Do not commit if it fails.
 - Keep `.claude/settings.json`, `.claude/copilot-hook.sh` and `.claude/skills/` identical to `templates/claude-dir/`.
 

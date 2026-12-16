@@ -1,5 +1,7 @@
 # Every customer under customers/ is its own Git repository.
 /customers/
+# Sandbox settings and local backups. Never commit or mount these.
+/.sandbox/
 
 # Secrets. Only *.example files with placeholder values may be committed.
 .env

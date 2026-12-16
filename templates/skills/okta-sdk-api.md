@@ -15,3 +15,4 @@ Invoke when `discovery.md` specifies `sdk-python`, `sdk-node`, or `admin-api`.
    - Include automated tests that need no tenant. Cover token validation failures: wrong audience, wrong issuer, expired token and missing scope.
    - Run setup scripts against a tenant only after the user confirms the org URL. Run them twice to prove they are idempotent.
    - Mark anything not tested against a tenant `[REQUIRES TENANT VERIFICATION]`.
+5. **In the Container:** Installing packages needs `--allow-packages`. All traffic goes through the proxy in `HTTPS_PROXY`. Okta's Node SDK reads that variable. The Python SDK does not, so set its `proxy` configuration from the variable when it is present.

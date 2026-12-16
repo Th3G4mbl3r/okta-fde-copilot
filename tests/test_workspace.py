@@ -164,7 +164,7 @@ class GitHooks(Base):
 
     def test_whole_core_workspace_passes_its_own_scan(self):
         self.git(self.root, "add", "--", ".copilot-root", ".gitignore", ".claude", "ARCHITECTURE_PLAN.md", "CLAUDE.md",
-                 "README.md", "docs", "scripts", "templates", "tests")
+                 "README.md", "docs", "sandbox", "scripts", "templates", "tests")
         self.ok(self.run_("git", "-C", self.root, "commit", "-F", "-", stdin=MESSAGE % "core"))
         self.ok(self.run_("bash", "scripts/setup.sh"))
 

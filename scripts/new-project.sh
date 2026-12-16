@@ -61,6 +61,11 @@ if [[ -e "$REPO" && ! -e "$REPO/.git" ]]; then
   fail "$REPO exists but is not its own Git repository. Move it aside or initialise it first."
 fi
 
+# A container may have changed an existing repository. Check before using Git.
+if [[ -e "$REPO" ]]; then
+  python3 "$ROOT/scripts/sandbox.py" check "customers/$CUSTOMER" || exit 1
+fi
+
 # Do not nest a project inside another project.
 parent="$(dirname "$TARGET")"
 while [[ "$parent" != "$REPO" && "$parent" != "/" ]]; do
@@ -166,4 +171,4 @@ or access policies. For a token-flow POC, also add terraform, sdk-python,
 sdk-node, admin-api or ui-runbook to provisioning_stack in discovery.md.
 EOF
 fi
-echo "Next:             cd \"$TARGET\" && claude"
+echo "Next:             scripts/open-project.sh $PROJECT_PATH"

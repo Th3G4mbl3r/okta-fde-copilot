@@ -20,6 +20,8 @@ Why this workspace is the way it is: what was asked, what was decided, which alt
 | 4 | Four questions, with no changes: how to get a real sandbox, whether to include official Git repositories, whether an agent can check claim support, and whether `okta-mcp-server` is current | Answered. Claude listed four next steps. |
 | 5 | Do steps 2 and 3 first. Give more pros, cons and options for step 1, the agent reviewer. | Version 3 (repositories, pinned links, `okta-mcp` warning), plus four reviewer options |
 | 6 | Capture all decisions and alternatives. Create a separate Git document. Build reviewer option B. Give sandbox options in the same format. | Version 4, including this file |
+| 7 | How much memory and disk would one container per customer use, and how automated can it be? | Claude estimated about 3 to 5 GB for ten customers, no memory for stopped containers, and one command to open a project |
+| 8 | "this sounds like a good compromise. please proceed ahead" | Version 5: containers with a separate Claude sign-in per customer |
 
 ---
 
@@ -80,7 +82,7 @@ Only the reasons written in Gemini's plan are known. **Where a column says "not 
 - **Options:** (a) always start at the root; (b) user-wide settings; (c) copy settings to every customer and project, with one shared hook script.
 - **Chosen:** (c). (a) weakens customer separation, and (b) would affect unrelated work on the same Mac.
 - **Also:** Git's own hooks check commits made by people as well as by Claude.
-- **Limit:** These are guardrails, not a sandbox. See O1.
+- **Limit:** These are guardrails, not a sandbox. D11 adds the sandbox.
 
 ### D7. Official repositories as supporting sources only
 - **Decided by:** User raised it. Claude, accepted.
@@ -119,6 +121,37 @@ Only the reasons written in Gemini's plan are known. **Where a column says "not 
 - **Why:** The same gap was criticised in Gemini's documents.
 - **Chosen:** Two separate files. This one records reasons. `git-commit-guide.md` records commands.
 
+### D11. One container per customer
+- **Decided by:** User, after asking about memory, disk space and automation. Resolves O1.
+- **Options:**
+
+| Option | For | Against |
+| :--- | :--- | :--- |
+| A. Built-in `/sandbox` | Nothing to install | Shell commands only; not a security boundary |
+| B. Sandbox runtime | Covers hooks and MCP; no Docker | Beta; can read everything until restricted |
+| **C. Container per customer (chosen)** | Other customers' files are absent; repeatable | Needs Docker; more to maintain |
+| D. Virtual machine per customer | Strongest | Most setup and disk space |
+
+- **Claude sign-in:** Separate per customer (user accepted). A shared token was rejected because every container would hold the same long-lived credential.
+- **Revisit if:** the self-test cannot pass on the user's Mac, or Okta sign-in does not work in the container. Then try B.
+
+### D12. Restrict the network with a proxy, not a firewall
+- **Decided by:** Claude.
+- **Options:** (a) a firewall inside the container, as in Anthropic's example; (b) a separate proxy, with no other route out.
+- **Chosen:** (b). The example firewall needs extra network privileges in the container. It allows IP addresses looked up at start, which can change or be shared with other sites. It also allows outside DNS and SSH.
+- **Consequences:** Programs must respect proxy settings. Okta's Python SDK needs this set explicitly.
+- **`github.com` is not allowed,** because it accepts uploads. Pinned files are read from `raw.githubusercontent.com`.
+- **PyPI and npm are off by default.** npm accepts uploads on the same host as downloads. Use `--allow-packages` when needed.
+
+### D13. Treat customer folders as untrusted on the Mac
+- **Decided by:** Claude. Not discussed with the user beforehand.
+- **Why:** The container can write to its customer's folder. A planted Git setting or hook there would run on the Mac, outside the sandbox, the next time Git was used. Git's documentation warns against running most commands in an untrusted `.git` folder.
+- **Options:** (a) make `.git` read-only, which stops Claude committing; (b) ask the user to be careful; (c) protect the dangerous files, check before every use, and push from a separate copy.
+- **Chosen:** (c).
+- **Cost to the user:** No `git` or `claude` directly in customer folders. Use `open-project.sh --shell` and `backup-customer.sh`.
+- **Supersedes:** The version 2 to 4 instructions to push customer repositories with plain Git.
+- **Remaining risk:** Opening a customer folder in an IDE can also run project settings. Keep the IDE's restricted or untrusted mode on.
+
 ---
 
 ## 4. Findings that changed the design
@@ -139,7 +172,7 @@ Only the reasons written in Gemini's plan are known. **Where a column says "not 
 
 | ID | Question | Current thinking |
 | :--- | :--- | :--- |
-| O1 | Which sandbox to use | Options: built-in `/sandbox`, sandbox runtime, one container per customer, or a virtual machine. Claude recommends one container per customer. **The user has not chosen.** |
+| O1 | Which sandbox to use | **Resolved by D11** |
 | O2 | Second Brain format | Needs the folder path, one or two sanitised notes, frontmatter keys and linking style |
 | O3 | Where customer repositories are backed up | Not decided. Each needs its own private remote, and employer policy may apply |
 | O4 | Reasons missing from Gemini's decisions | Only the user can supply these, from the Gemini conversation |
@@ -149,6 +182,9 @@ Only the reasons written in Gemini's plan are known. **Where a column says "not 
 ## 6. What has not been proven
 
 - Nothing has been run on the user's Mac. Claude's attempt to test with older Bash and Python versions was blocked by its permission system, so only static checks were done.
+- The container image has **never been built**, because Claude had no Docker access. The commands, proxy, tamper checks and backups were tested without it. `open-project.sh --test` checks the real container.
+- Claude sign-in inside the container is untested. The Okta sign-in helper was tested only against a stand-in for Okta.
+- Memory and disk figures are estimates.
 - The hooks have been tested with simulated events, not in a live Claude Code session.
 - The reviewer's command was tested with the real CLI against a stand-in server. No real model has judged a claim yet.
 - Catalog links outside GitHub have not been checked by the script.

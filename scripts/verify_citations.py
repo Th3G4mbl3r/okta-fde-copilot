@@ -247,6 +247,20 @@ def audit_document(path, registry, trusted, strict, report):
 
 
 # --------------------------------------------------------------------- network
+def readable_url(url):
+    """Use the raw file for a pinned GitHub link. None means not reviewable."""
+    parts = urllib.parse.urlsplit(url)
+    if parts.netloc.lower() != "github.com":
+        return url.split("#")[0]
+    match = re.match(r"^/([^/]+/[^/]+)/(blob|tree)/([^/]+)/?(.*)$", parts.path)
+    if not match:
+        return None
+    repo, kind, ref, path = match.groups()
+    if kind == "tree":
+        path = (path.rstrip("/") + "/README.md").lstrip("/")
+    return "https://raw.githubusercontent.com/%s/%s/%s" % (repo, ref, path)
+
+
 def fetch(url, attempts=3, timeout=20):
     """Return (error, warning). Only a final HTTP 200 on the same site passes."""
     request = urllib.request.Request(url.split("#")[0], headers={
@@ -286,7 +300,7 @@ def fetch(url, attempts=3, timeout=20):
 
 def check_links(urls, report):
     for url in sorted(set(normalise(item) for item in urls)):
-        error, warning = fetch(url)
+        error, warning = fetch(readable_url(url) or url)
         if error:
             report.error("%s -> %s" % (url, error))
         elif warning:

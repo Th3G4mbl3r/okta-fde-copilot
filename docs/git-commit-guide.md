@@ -15,8 +15,9 @@ git log --oneline
 | An error, or no commit listed in section 3 | Step 2, then 3A |
 | `feat(core): isolate customer repos and enforce citation rules` | 3B |
 | Also `feat(core): add official repositories and okta-mcp warning` | 3C |
+| Also `feat(core): add agent claim reviewer and decision log` | 3D |
 
-Each zip holds the full workspace, so later versions include earlier ones. Extracting them in order gives you one commit per version. **To skip the history,** extract only version 4, run step 2, then use the commands in 3D.
+Each zip holds the full workspace, so later versions include earlier ones. Extracting them in order gives you one commit per version. **To skip the history,** extract only version 5, run step 2, then use the commands in 3E.
 
 ## 2. Set up once
 
@@ -114,21 +115,45 @@ Why:
 EOF
 ```
 
-### 3D. Everything in one commit (only if you skipped 3A to 3C)
+### 3D. Version 5 (`okta-copilot-workspace-v5.zip`)
 
 ```bash
-git add -- .copilot-root .gitignore .claude ARCHITECTURE_PLAN.md CLAUDE.md README.md docs scripts templates tests
+git add -- .gitignore ARCHITECTURE_PLAN.md CLAUDE.md README.md docs/decision-log.md docs/git-commit-guide.md sandbox scripts/backup-customer.sh scripts/new-project.sh scripts/open-project.sh scripts/review_claims.py scripts/sandbox.py scripts/setup.sh scripts/verify_citations.py templates/CLAUDE.md templates/skills/okta-mcp-ops.md templates/skills/okta-sdk-api.md templates/skills/okta-terraform.md templates/standards-catalog.json tests/test_sandbox.py tests/test_workspace.py
 git diff --cached --stat
 git commit -F - <<'EOF'
-feat(core): set up Okta AI SE Copilot workspace version 4
+feat(core): run each customer in its own container
+
+What changed:
+- Added open-project.sh to run Claude Code in a per-customer container
+- Added a proxy that allows only approved sites
+- Added a self-test for the real container
+- Added backup-customer.sh to check, scan and push customer work
+- Made new-project.sh check existing repositories before using Git
+- Checked pinned GitHub sources through their raw file addresses
+- Updated the plan, rules, skills, decision log and guides to match
+
+Why:
+- Keep one customer's session from reading another customer's files
+- Limit where customer data can be sent
+- Stop planted Git settings from running on the Mac
+EOF
+```
+
+### 3E. Everything in one commit (only if you skipped 3A to 3D)
+
+```bash
+git add -- .copilot-root .gitignore .claude ARCHITECTURE_PLAN.md CLAUDE.md README.md docs sandbox scripts templates tests
+git diff --cached --stat
+git commit -F - <<'EOF'
+feat(core): set up Okta AI SE Copilot workspace version 5
 
 What changed:
 - Added the core workspace: rules, templates, skills, scripts and hooks
-- Added per-customer repositories, citation checks and claim review
-- Added tests, the decision log and the Git commit guide
+- Added per-customer repositories and containers
+- Added citation checks, claim review, tests and guides
 
 Why:
-- Start from the tested version of the workspace
+- Start from the latest version of the workspace
 - docs/decision-log.md explains the history behind it
 EOF
 ```
@@ -164,17 +189,24 @@ This does not include `customers/`.
 
 ```bash
 ./scripts/new-project.sh customers/<customer>/<project> <stack>
-git -C customers/<customer> log --oneline
 ```
 
-Back up each customer to its **own** private repository:
+**Do not run Git directly in a customer folder on your Mac.** The container can write there, so a planted setting could run with your access.
+
+Back up each customer to its **own** private repository. Give the address the first time only:
 
 ```bash
-git -C customers/<customer> remote add origin <private-customer-repository-url>
-git -C customers/<customer> push -u origin main
+./scripts/backup-customer.sh customers/<customer> <private-customer-repository-address>
+./scripts/backup-customer.sh customers/<customer>
 ```
 
-Claude commits each gate as it works. To commit by hand, run this from the project folder:
+Claude commits each gate as it works. To commit by hand, open a shell in the container:
+
+```bash
+./scripts/open-project.sh --shell customers/<customer>/<project>
+```
+
+Then, inside it:
 
 ```bash
 git status
@@ -199,7 +231,8 @@ Commit `claim-review.json` with the document it covers.
 | :--- | :--- |
 | `contains a ...` or `secret file type` | Remove the secret and stage again. If it was ever pushed, revoke it. |
 | `subject must be` or `body needs` | Fix the message to match the format above |
-| `customer files belong in the customer's own repository` | Run `git restore --staged <file>`, then commit inside `customers/<customer>/` |
+| `customer files belong in the customer's own repository` | Run `git restore --staged <file>`, then commit in the customer's container (section 6) |
+| `It may have been tampered with` | Do not use Git in that folder. Keep the message, and compare with the copy in `.sandbox/backups/` |
 | `copilot guardrails not found` | Keep customer repositories under `customers/`, or set `OKTA_COPILOT_ROOT` |
 
 Do not use `--no-verify` to get past a block.
