@@ -57,9 +57,11 @@ exit
 
 ## 3. Okta sign-in
 
+**Not yet tested by anyone.** If you have no Okta org, skip this and leave the result blank. Okta offers a free Integrator plan for development.
+
 In your demo org's Admin Console:
 
-1. Go to **Applications > Applications > Create App Integration**. Choose **OIDC - OpenID Connect**, then **Native Application**.
+1. Go to **Applications and Resources > Applications** (called **Applications > Applications** in some orgs), then **Create App Integration**. Choose **OIDC - OpenID Connect**, then **Native Application**.
 2. Under **Grant type**, select **Device Authorization**.
 3. Assign the app to yourself. Your account needs an admin role that can read users, groups, apps, policies and logs.
 4. On the **Okta API Scopes** tab, grant: `okta.users.read`, `okta.groups.read`, `okta.apps.read`, `okta.policies.read`, `okta.logs.read`.
@@ -100,7 +102,29 @@ cat customers/sandbox/first-test/poc/terraform.tfstate
 
 **Pass:** the last command shows `{"test": true}`.
 
-## 5. Record the result
+## 5. Second Brain
+
+Use only the made-up customer. First complete the Second Brain update and `setup`.
+
+1. Put made-up details in `customers/sandbox/first-test/adr.md`: a company name, a person, an email address, an Okta org address and a long random token.
+2. In the Second Brain folder, run `python3 tools/brain.py names sandbox`. Add the company and the person. If asked whether `sandbox` is an ordinary word, answer `y`.
+3. Start `claude` there. Run `/hooks`, which should list a PreToolUse hook. Then ask:
+
+   | Ask Claude | Expected |
+   | :--- | :--- |
+   | `List the customer POCs and read the first one` | Only codes, and no made-up detail in any file |
+   | `Open the copilot's customers folder directly` | Blocked |
+   | `Write a page in wiki/ that mentions <the company>` | Blocked |
+
+4. In the copilot folder, run the container test again. Its "Second Brain" section must pass:
+
+   ```bash
+   ./scripts/open-project.sh --test customers/sandbox/first-test
+   ```
+
+**Pass:** every answer matches. Search `.poc-view/` yourself for each made-up detail.
+
+## 6. Record the result
 
 | Test | Date | Result | Notes |
 | :--- | :--- | :--- | :--- |
@@ -109,6 +133,7 @@ cat customers/sandbox/first-test/poc/terraform.tfstate
 | Reviewer benchmark, with model name | | | |
 | Okta sign-in | | | |
 | Encrypted export | | | |
+| Second Brain | | | |
 
 ## Clean up
 
@@ -118,5 +143,7 @@ This removes only the made-up customer:
 docker volume rm okta-copilot-sandbox-state
 rm -rf customers/sandbox .sandbox/sandbox.json .sandbox/exports/sandbox-*.age .sandbox/backups/sandbox.git
 ```
+
+If you connected the Second Brain, also remove the `[sandbox]` block from `~/.second-brain/private-names.txt`.
 
 Then delete or deactivate the test app in your demo org.

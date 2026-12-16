@@ -86,6 +86,41 @@ class Opening(Sandboxed):
         self.assertEqual(command[-2:], ["/opt/copilot/start.sh", "--continue"])
         self.assertTrue(any("--internal" in c and "okta-copilot-acme-net" in c for c in self.calls("network")))
 
+    def brain(self, code=0):
+        vault = self.tmp / "My Brain"
+        for folder in ("wiki", "okf", "raw", "tools"):
+            (vault / folder).mkdir(parents=True, exist_ok=True)
+        (vault / "tools/brain.py").write_text("import sys\nprint('PROBLEM HERE')\nsys.exit(%d)\n" % code)
+        return vault
+
+    def connect(self, path):
+        return self.run_("bash", "scripts/connect-second-brain.sh", str(path))
+
+    def test_second_brain_is_read_only_and_limited(self):
+        self.ok(self.open("customers/acme/one"))
+        self.assertNotIn("/second-brain", " ".join(self.calls("run")[0]))
+        vault = self.brain()
+        self.ok(self.connect(vault))
+        self.ok(self.open("customers/acme/one"))
+        mounts = [m for m in self.calls("run")[1] if "/second-brain" in m]
+        self.assertEqual(mounts, ["type=bind,source=%s/%s,target=/second-brain/%s,readonly" % (vault, n, n) for n in ("wiki", "okf")])
+        self.ok(self.open("--no-second-brain", "customers/acme/one"))
+        self.assertNotIn("/second-brain", " ".join(self.calls("run")[2]))
+
+    def test_second_brain_problems_stop_the_session(self):
+        self.assertNotEqual(self.connect(self.tmp / "missing").returncode, 0)
+        self.assertNotEqual(self.connect(self.root / "docs").returncode, 0)
+        self.ok(self.connect(self.brain()))
+        self.brain(code=1)
+        result = self.open("customers/acme/one")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("PROBLEM HERE", result.stderr)
+        self.assertEqual(self.calls("run"), [])
+        vault = self.brain()
+        (vault / "wiki").rmdir()
+        (vault / "wiki").symlink_to(vault / "raw")
+        self.assertNotEqual(self.open("customers/acme/one").returncode, 0)
+
     def test_network_list_and_cleanup(self):
         result = self.open("customers/acme/one")
         self.assertIn("evil.example.com", self.ok(result))

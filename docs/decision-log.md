@@ -26,6 +26,9 @@ Why this workspace is the way it is: what was asked, what was decided, which alt
 | 10 | Two errors from the first run on the Mac | A test waited for keyboard input, and the container build asked for an unpublished provider version. Both were Claude's mistakes. Fixed in version 6. |
 | 11 | Share by taking turns, with room to grow. Macs only. POCs may need to stay live through a move. How should the two sign-ins and the benchmark be tested? | Version 7: sharing and moving tools, and `docs/first-run-tests.md` |
 | 12 | Results from the Mac: container `PASS`, benchmark `PASS`, 11 test errors | The errors came from one fault in the tests, fixed in version 8 |
+| 13 | Claude sign-in works. Okta sign-in cannot be tested, because the user has no Okta org available | Recorded as O5 |
+| 14 | The Second Brain's location, with permission to read all of it. Review its rules for customer leaks | Its rules covered credentials but not customers. Claude proposed `okf/` only and an outbox. |
+| 15 | "no i want wiki as well". The Second Brain should read POC data directly, so improve the anonymisation of customer names, org addresses and tokens | Version 9 |
 
 ---
 
@@ -41,7 +44,7 @@ Only the reasons written in Gemini's plan are known. **Where a column says "not 
 | G4 | Separate skill files loaded through a router | Stop one stack's syntax leaking into another | One large prompt (rejected) | Active |
 | G5 | Every claim cites a registered page that returns HTTP 200, from Okta or an IETF RFC | Guarantee reachable official sources | Not recorded | Superseded in part by D4, D5 and D9 |
 | G6 | One Git repository for everything, with every change committed | Complete audit trail | Not recorded | Single repository superseded by D3; committing every change is still active |
-| G7 | Customer work stays separate from the Second Brain; only sanitised lessons are exported | Not recorded | Not recorded | Active; Second Brain format still pending |
+| G7 | Customer work stays separate from the Second Brain; only sanitised lessons are exported | Not recorded | Not recorded | Superseded in part by D18 and D19 |
 
 ---
 
@@ -187,6 +190,26 @@ Only the reasons written in Gemini's plan are known. **Where a column says "not 
 - **Date:** 2026-12-16
 - **Decided by:** User, so that the contents can be inspected first. Direct access to the workspace folder was offered and declined.
 
+### D18. Customer sessions read both `wiki/` and `okf/`
+- **Date:** 2026-12-16
+- **Decided by:** User.
+- **Options:** (a) `okf/` only, which Claude recommended; (b) both; (c) the whole folder; (d) neither.
+- **Chosen:** (b), read-only. The user wanted `wiki/` too. It is always current, while `okf/` needs a rebuild.
+- **Left out:** `raw/`, Git history, the private names list and working files.
+- **Consequences / risks:** `wiki/` is live, so an unfinished edit is visible at once. Drafts of lessons are therefore kept outside it, and the Second Brain is checked each time a project opens.
+
+### D19. The Second Brain reads POCs directly, through an anonymising tool
+- **Date:** 2026-12-16
+- **Decided by:** User, to keep things simple. Claude chose the method.
+- **Options:** (a) Claude opens the POC folder and is told to anonymise; (b) an outbox that the user copies across, which Claude had proposed; (c) a tool reads the folder and shows Claude only an anonymised copy.
+- **Chosen:** (c). (a) depends on a model always following an instruction, after it has already seen the details. (b) was more manual work than the user wanted.
+- **How names are known (Claude):** the user lists them once per customer, in `~/.second-brain/`. A customer without a list cannot be read. A tool cannot guess which words are names.
+- **Other details (Claude):** addresses are hidden unless the site is on a public list. Okta IDs, tokens, emails, IP addresses, phone and ticket numbers are found by their format.
+- **The user approves each lesson (Claude):** nothing automatic can tell that "a Thai bank using X and Y" is one particular customer. This is the one manual step that was kept.
+- **Consequences / risks:** An unlisted name will not be hidden. The hook can be avoided by an unusual shell command, and it works only in Claude Code. The names list is not backed up by any repository.
+- **Supersedes:** the export step in G7.
+- **Revisit if:** a real detail is ever found in `.poc-view/` or in a lesson.
+
 ---
 
 ## 4. Findings that changed the design
@@ -201,6 +224,8 @@ Only the reasons written in Gemini's plan are known. **Where a column says "not 
 | Okta's Node SDK 8.4.0 can manage AI agents; Python SDK 3.4.7 and Terraform provider 8.1.0 cannot | Source code at those versions | Note in `stack-router.md` |
 | MCP has a stable extension that applies the ID-JAG draft | `ext-auth` repository | Added to the catalog |
 | The tests copied the user's own `.sandbox/` folder, so 11 of them failed once the sandbox had been used | Run on the user's Mac | Tests now skip everything personal to the Mac |
+| The Second Brain had no rule about customers. `raw/` could never be edited, even to remove a leak | Both rules files read in full, 2026-12-16 | D18, D19 and new Second Brain rules |
+| Early versions of the anonymiser missed an account number at the end of a sentence, and a short name joined to a word. They also garbled their own labels after the ninth | Tested with a made-up customer | Fixed, with a test for each |
 | The reviewer (Sonnet) scored 19 of 20, approved no wrong claims and recognised all 8 correct ones. It called one half-true claim "unsupported" instead of "partly supported" | Benchmark in the container on the user's Mac, 2026-12-16 | Sonnet stays the default. The prompt was not tuned to fit the one difference |
 
 ---
@@ -210,8 +235,9 @@ Only the reasons written in Gemini's plan are known. **Where a column says "not 
 | ID | Question | Current thinking |
 | :--- | :--- | :--- |
 | O1 | Which sandbox to use | **Resolved by D11** |
-| O2 | Second Brain format | Needs the folder path, one or two sanitised notes, frontmatter keys and linking style |
+| O2 | Second Brain format | **Resolved by D18 and D19** |
 | O3 | Where customer repositories are backed up | Not decided. Each needs its own private remote, and employer policy may apply |
+| O5 | Okta sign-in in the container | Untested with a real org, because the user has none available. Okta offers a free Integrator plan |
 | O4 | Reasons missing from Gemini's decisions | Only the user can supply these, from the Gemini conversation |
 
 ---
@@ -223,6 +249,8 @@ Only the reasons written in Gemini's plan are known. **Where a column says "not 
 - The reviewer's benchmark covers 20 claims on three Markdown pages from GitHub. It does not cover ordinary web pages, such as Okta's documentation, or claims that depend on several sources.
 - Sharing and moving were tested with two simulated Macs and a local folder in place of a Git host. Encryption was tested with the real tool, but not in the container. The commands, proxy, tamper checks and backups were tested without it. `open-project.sh --test` checks the real container.
 - Claude sign-in works in the container: the benchmark used it. The Okta sign-in helper was tested only against a stand-in for Okta.
+- The Okta sign-in helper has never been used with a real Okta org (O5).
+- The anonymiser was tested with one made-up customer and no real POC. Its address, ID and token patterns gave no false alarms on 866 Second Brain files, but its hook has not run in a live Claude Code session, and the new mounts have not been tested in the real container.
 - Memory and disk figures are estimates.
 - The hooks have been tested with simulated events, not in a live Claude Code session.
 - The reviewer's command was tested with the real CLI against a stand-in server. That was replaced by the benchmark result in section 4.

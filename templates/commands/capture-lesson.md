@@ -1,57 +1,30 @@
-# Workflow: Capture Lesson / Reading to Second Brain
+# Workflow: Capture Lesson
 
-## Purpose
-Extract reusable Okta AI IAM knowledge from the current customer POC, debugging session, or external reading/research article, and format it cleanly for integration into the user's existing Second Brain system.
+Record what this POC taught, so that the Second Brain can turn it into a general lesson later.
 
-## Step 1: Identify Input Source
-Determine what is being captured from the current context (or ask the user if unclear):
-- **Type A — Post-POC Lesson / Edge Case:** Extracted from `./adr.md`, `./poc/`, or troubleshooting logs in a customer workspace.
-- **Type B — Reading / Research Synthesis:** Extracted from an article, Okta release note, blog post, or IETF RFC shared by the user.
-- **Type C — Reusable Blueprint:** A generalized Terraform, SDK, or policy pattern proven in a POC.
+You cannot write to the Second Brain from here. It is mounted read-only, and the owner reviews every lesson. The Second Brain reads this project through a tool that hides names, addresses, IDs and tokens.
 
-## Step 2: Strip Customer-Specific Data
-- Draft the note without customer details, then show the full text to the user. Save it only after they confirm that nothing identifies the customer.
-- Remove all customer names, tenant URLs, client IDs, internal project codenames, and proprietary business details. Generalize the scenario (e.g., *"Enterprise customer with multi-agent LangGraph workflow"*).
+## Steps
 
-## Step 3: Verify Citations
-- Ensure every technical claim in the note retains its verified official URL on a host listed in `<COPILOT_ROOT>/templates/trusted-sources.json`. Label Internet-Drafts as drafts.
+1. Find lessons in `./adr.md`, `./poc/`, test results and this session: unexpected behaviour, undocumented limits, approaches that failed, and patterns that worked.
+2. Check `/second-brain/wiki` first. Leave out what it already says. If a lesson contradicts a page there, name the page.
+3. Add each one to `./lessons.md`, using the format below. Do not delete earlier entries. Mark a replaced one as superseded.
+4. Write in general terms where you can. This makes a leak less likely if the tool misses something. Never write secrets.
+5. Commit `lessons.md` as usual.
+6. Tell the user:
+   - which names appear in this project and may not be on their private list yet, such as people, products and codenames
+   - to start Claude Code in the Second Brain folder and ask it to "read the lessons from a customer POC"
 
-## Step 4: Generate Standardized Second Brain Note
-Output a self-contained Markdown file using the schema below (to be aligned with your Second Brain's exact YAML frontmatter & folder taxonomy). Ask the user where in their Second Brain directory to write the file (or write to their designated Second Brain inbox folder if configured):
+## Format
 
 ```markdown
----
-title: "<Concise, Searchable Title>"
-date: YYYY-MM-DD
-category: "<okta-ai-standards | implementation-pattern | troubleshooting-gotcha | reading-note>"
-okta_features:
-  - "<e.g., cross-app-access, id-jag, okta-agent-gateway, cimd, oauth-2.1>"
-provisioning_stacks:
-  - "<e.g., terraform, sdk-python, admin-api, ui-runbook>"
-source_urls:
-  - "<https://developer.okta.com/...>"
-status: draft # Change to verified only after the user has checked the note
----
-
-# <Concise, Searchable Title>
-
-## Context / Problem
-<1-3 sentences describing the architectural problem, requirement, or research topic.>
-
-## Core Takeaway / Pattern
-<Clear, actionable explanation of how Okta handles this and the exact logic or configuration required.>
-
-## Gotchas & Edge Cases
-- <Specific pitfall, tenant feature-flag dependency, or API quirk discovered.>
-
-## Minimal Reference Snippet (If Applicable)
-```<hcl|python|json|bash>
-# Clean, generalized snippet
+## <Short technical title>
+- **Date:** YYYY-MM-DD
+- **Situation:** <the technical conditions that matter>
+- **What happened:** <observed behaviour, with the test that showed it>
+- **Lesson:** <what to do next time>
+- **Public source:** <URL on a host in trusted-sources.json, or "none found">
+- **Status:** confirmed by test | observed once | unexplained
 ```
 
-## Verified References
-- [<Source Title>](<URL>) — <One-line note on what this source proves>
-```
-
-## Step 5: Confirm Integration
-- After saving the note, summarize in 2 bullet points: (1) where the note was saved, and (2) which tags/topics link it to existing notes in the Second Brain.
+Reading notes and research that are not about a customer belong in the Second Brain itself. Ask the user to add those there.

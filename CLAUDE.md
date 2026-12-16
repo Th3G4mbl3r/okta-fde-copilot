@@ -20,6 +20,7 @@ You are working inside the root repository (`<COPILOT_ROOT>`) of the **Okta AI S
 - **Each `customers/<customer>/` folder is a separate Git repository.** The core repository ignores `customers/`. Never commit customer files to the core repository, and never put two customers in one repository.
 - **Treat customer folders as untrusted from outside the container.** Never run Git or project scripts in them from a core session. Use `scripts/backup-customer.sh` and `scripts/new-project.sh`, which check the folder first.
 - Never copy customer names, tenant details or files into core files or commit messages.
+- Never read `~/.second-brain/`. It holds the private list of customer names.
 - Never create customer POC files directly in the workspace root. Scaffold new projects using `./scripts/new-project.sh customers/<customer>/<project> <stack>[,<stack>]` and execute customer work inside that project's directory using its local `CLAUDE.md`. The user opens projects with `./scripts/open-project.sh`, which runs Claude Code in that customer's container.
 
 ## 4. Testing Core Changes

@@ -60,6 +60,7 @@ Files, sign-ins and history are kept when you exit. The container itself is remo
 | Install Python or Node packages this session | `--allow-packages` |
 | Reach one more site this session | `--allow-host api.example.com` |
 | Change the Okta org or client ID | `--configure` |
+| Open without the Second Brain | `--no-second-brain` |
 | See the Docker command without running it | `--dry-run` |
 
 ### Rules that keep the sandbox useful
@@ -113,6 +114,19 @@ docker volume rm okta-copilot-acme-state
 ### Free disk space after updates
 
 Each update builds a new shared image. List them with `docker image ls okta-copilot`, then remove old ones with `docker image rm okta-copilot:<tag>`.
+
+## Connect the Second Brain
+
+The Second Brain is a separate folder and repository. Add its own update first, then run this once here:
+
+```bash
+./scripts/connect-second-brain.sh "<Second Brain folder>"
+```
+
+- **Customer sessions can read `wiki/` and `okf/`,** and cannot change them. Claude uses them at Gate 1.
+- **Each time you open a project,** the Second Brain is searched for listed customer names, org addresses, IDs and tokens. If any are found, the project does not open until you fix them or add `--no-second-brain`.
+- **After a POC,** run `/capture-lesson` in the project. Then start Claude Code in the Second Brain folder and ask it to read the POC. It sees an anonymised copy only, and you approve each lesson.
+- **The limit:** a customer can be identified without being named. Read every lesson with that in mind.
 
 ## Connect Okta MCP
 

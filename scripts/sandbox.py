@@ -2,7 +2,8 @@
 """Run, back up, share and move customer projects safely.
 
 Use the wrappers: open-project.sh, backup-customer.sh, sync-customer.sh,
-restore-customer.sh, move-check.sh, export-state.sh and import-state.sh.
+restore-customer.sh, move-check.sh, export-state.sh, import-state.sh and
+connect-second-brain.sh.
 Runs on your Mac, outside the container. Standard library only, Python 3.9+.
 
 Trust rule: a container can write to its customer's folder, so treat everything
@@ -191,7 +192,38 @@ def git_identity():
     return values
 
 
-def session_command(customer, repo, project, image, names, interactive, memory, mode, claude_args):
+def second_brain(check_first=True):
+    """The Second Brain folders to mount, or none if it is not connected."""
+    path = LOCAL / "second-brain.json"
+    if not path.is_file():
+        return []
+    vault = Path(json.loads(path.read_text(encoding="utf-8"))["path"])
+    folders = [vault / "wiki", vault / "okf"]
+    tool = vault / "tools" / "brain.py"
+    if any(f.is_symlink() or not f.is_dir() for f in folders) or not tool.is_file():
+        raise Problem("the Second Brain at %s is missing wiki/, okf/ or tools/brain.py. Reconnect it with scripts/connect-second-brain.sh, or add --no-second-brain." % vault)
+    if check_first:
+        # These files are live, so an unfinished edit would be visible to this customer.
+        done = run(sys.executable, tool, "check", "--quiet", cwd=str(vault))
+        if done.returncode:
+            raise Problem("the Second Brain was not opened, because its own check failed. Fix it, or add --no-second-brain.\n" + (done.stderr or done.stdout).strip()[-1500:])
+    return folders
+
+
+def connect_second_brain(args):
+    vault = Path(args.path).expanduser().resolve()
+    if vault == ROOT or ROOT in vault.parents or vault in ROOT.parents:
+        raise Problem("keep the Second Brain outside this workspace")
+    mount(vault, "/second-brain", True)
+    if not (vault / "tools" / "brain.py").is_file():
+        raise Problem("that folder has no tools/brain.py. Add the Second Brain update first.")
+    save_private(LOCAL / "second-brain.json", json.dumps({"path": str(vault)}) + "\n")
+    second_brain()
+    print("Connected. Every customer session can now read wiki/ and okf/ at /second-brain, and cannot change them.")
+    return 0
+
+
+def session_command(customer, repo, project, image, names, interactive, memory, mode, claude_args, brain=()):
     inside = "/workspace/customers/" + customer
     workdir = inside + "/" + project.relative_to(repo).as_posix()
     command = ["docker", "run", "--rm", "-i"] + (["-t"] if interactive else []) + ["--name", names["main"], "--label", "okta-copilot=" + customer]
@@ -214,6 +246,8 @@ def session_command(customer, repo, project, image, names, interactive, memory, 
         if folder.is_dir():
             command += mount(folder, inside + "/" + folder.relative_to(repo).as_posix(), True)
     command += mount(names["mcp"], "/run/copilot/mcp.json", True)
+    for folder in brain:
+        command += mount(folder, "/second-brain/" + folder.name, True)
     name, email = git_identity()
     env = {
         "HOME": "/state/home", "CLAUDE_CONFIG_DIR": "/state/claude", "COPILOT_CUSTOMER": customer, "OKTA_COPILOT_ROOT": "/workspace",
@@ -289,7 +323,9 @@ def open_project(args, claude_args):
     names = {"main": base, "proxy": base + "-egress", "inner": base + "-net", "outer": base + "-out", "mcp": LOCAL / "run" / (customer + ".mcp.json")}
     image = image_tag()
     mode = "test" if args.test else "shell" if args.shell else "claude"
-    command = session_command(customer, repo, project, image, names, sys.stdin.isatty() and sys.stdout.isatty(), args.memory, mode, claude_args)
+    brain = [] if args.no_second_brain else second_brain(not args.dry_run)
+    command = session_command(customer, repo, project, image, names, sys.stdin.isatty() and sys.stdout.isatty(), args.memory, mode, claude_args, brain)
+    print("Second Brain: " + ("wiki and okf, read-only" if brain else "not available in this session"))
     print("Approved sites: " + ", ".join(hosts))
     if args.dry_run:
         print(" \\\n  ".join(command))
@@ -721,6 +757,7 @@ def main(argv):
     opened.add_argument("--allow-packages", action="store_true", help="also allow PyPI and npm for this session")
     opened.add_argument("--allow-host", action="append", default=[], metavar="HOST", help="also allow one site for this session")
     opened.add_argument("--skip-sync-check", action="store_true", help="open even if a colleague has backed up newer work")
+    opened.add_argument("--no-second-brain", action="store_true", help="open without the Second Brain")
     opened.add_argument("--memory", default="4g", help="memory limit (default 4g)")
     group = opened.add_mutually_exclusive_group()
     group.add_argument("--test", action="store_true", help="check the sandbox instead of starting Claude")
@@ -735,6 +772,8 @@ def main(argv):
     restored = commands.add_parser("restore", prog="scripts/restore-customer.sh")
     restored.add_argument("customer", help="customers/<customer>, which must not exist yet")
     restored.add_argument("remote", help="the customer's private repository address")
+    connected = commands.add_parser("connect-second-brain", prog="scripts/connect-second-brain.sh")
+    connected.add_argument("path", help="the Second Brain folder, in quotes")
     commands.add_parser("move-check", prog="scripts/move-check.sh")
     exported = commands.add_parser("export-state", prog="scripts/export-state.sh")
     exported.add_argument("customer", help="customers/<customer>")
@@ -746,7 +785,8 @@ def main(argv):
     args = parser.parse_args(argv)
     if args.command == "open":
         return open_project(args, claude_args)
-    actions = {"backup": backup, "sync": sync, "restore": restore, "move-check": move_check, "export-state": export_state, "import-state": import_state}
+    actions = {"backup": backup, "sync": sync, "restore": restore, "move-check": move_check, "export-state": export_state, "import-state": import_state,
+               "connect-second-brain": connect_second_brain}
     if args.command in actions:
         return actions[args.command](args)
     customer, repo = customer_repo(args.customer)

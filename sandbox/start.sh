@@ -10,7 +10,9 @@ if [[ -f /run/copilot/mcp.json ]]; then
       || echo "Okta sign-in did not finish. Okta MCP tools will not work in this session." >&2
   fi
 fi
-# --mcp-config takes several values, so another option must follow it.
+# Lets Claude read the notes without asking each time. They are mounted read-only.
+if [[ -d /second-brain/wiki ]]; then args+=(--add-dir /second-brain); fi
+# --mcp-config and --add-dir take several values, so another option must follow it.
 args+=(--strict-mcp-config)
 if [[ "${COPILOT_SHELL:-}" == 1 ]]; then exec bash; fi
 exec claude "${args[@]}" "$@"

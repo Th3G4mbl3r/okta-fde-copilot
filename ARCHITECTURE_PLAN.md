@@ -23,7 +23,7 @@ This workspace provides a structured, citation-enforced, Git-audited engineering
 2. **Dynamic POC/POV Generation:** Build runnable Proof-of-Concept implementations across varying provisioning stacks (`terraform`, `sdk-python`, `sdk-node`, `admin-api`, `okta-mcp`, `ui-runbook`, or hybrid combinations).
 3. **Citation-Enforced Documentation:** Produce customer-facing implementation guides (`handoff-guide.md`) and Architecture Decision Records (`adr.md`) where every claim maps to a live (`HTTP 200`) page from a trusted primary source (`templates/trusted-sources.json`).
 4. **Full Git Audit Trail:** Commit every creation, update, or deletion in the repository that owns the file—from `ARCHITECTURE_PLAN.md` and `templates/` down to individual customer POC files—with a descriptive title and detailed **What changed / Why** commit body.
-5. **External Second Brain Integration:** Export sanitized, generalized post-POC lessons, reusable blueprints, and research notes into an existing Claude-maintained Second Brain.
+5. **Second Brain Integration:** Customer sessions read the Second Brain's `wiki/` and `okf/`. The Second Brain reads POCs through an anonymising tool and turns them into general lessons that the user approves.
 
 ---
 
@@ -50,6 +50,7 @@ This workspace provides a structured, citation-enforced, Git-audited engineering
    - **Rationale:** Provides a complete, reproducible chronological audit trail of architectural evolution, customer requirement pivots, and POC iterations across machines and AI sessions.
 7. **Separation of Concerns (Customer Workspace vs. Second Brain):**
    - **Decision:** Keep customer project workspaces isolated under `<COPILOT_ROOT>` while exporting sanitized, client-anonymized knowledge notes into the external Second Brain via `templates/commands/capture-lesson.md`.
+   - **SUPERSEDED IN PART by decision 14:** the separation still applies, but projects no longer export notes. The Second Brain reads them.
 8. **Trusted Primary Sources for Every In-Scope Standard (2026-12-15):**
    - **Decision:** `templates/trusted-sources.json` lists the allowed hosts: Okta, RFC Editor, IETF Datatracker, IETF OAuth working group repositories, OpenID Foundation, MCP, SPIFFE, IANA, OASIS SAML and the Okta Terraform provider. Every new project starts with `templates/standards-catalog.json` as its `references.json`.
    - **Rationale:** The original list excluded SPIFFE and MCP. It also excluded ID-JAG and CIMD, which are IETF Internet-Drafts and not RFCs.
@@ -80,6 +81,10 @@ This workspace provides a structured, citation-enforced, Git-audited engineering
     - **Moving:** `move-check.sh` reports what would be left behind. `restore-customer.sh` rebuilds a customer. `export-state.sh` and `import-state.sh` carry Terraform state and secrets in a passphrase-encrypted file.
     - **Scope:** Macs only. Working at the same time on branches, and shared Terraform state, are possible later.
     - **Rationale:** `docs/decision-log.md`, D15 and D16.
+14. **Second Brain Connected in Both Directions (2026-12-16):**
+   - **Decision:** Customer containers get the Second Brain's `wiki/` and `okf/` read-only. The Second Brain reads POC folders directly through its own tool, `tools/brain.py`, which shows Claude only an anonymised copy.
+   - **Safeguards:** a private list of names outside every repository; a hook and commit checks in the Second Brain; a check each time a project opens; and the user's approval of every lesson.
+   - **Limit:** the tool cannot recognise an unlisted name, or a customer described without a name.
 
 ---
 
@@ -116,7 +121,7 @@ This workspace provides a structured, citation-enforced, Git-audited engineering
 │   ├── mcp/                           # Example MCP configs
 │   ├── skills/                        # stack-router, okta-terraform, okta-sdk-api, okta-mcp-ops,
 │   │                                  # okta-ui-runbook, cited-doc-writer, git-committer
-│   └── commands/capture-lesson.md     # Second Brain export workflow
+│   └── commands/capture-lesson.md     # Records lessons in the project
 ├── scripts/
 │   ├── setup.sh                       # Prepares the core repository
 │   ├── new-project.sh                 # Creates customer repositories and projects
@@ -128,6 +133,7 @@ This workspace provides a structured, citation-enforced, Git-audited engineering
 │   ├── restore-customer.sh            # Sets up a customer from its repository
 │   ├── move-check.sh                  # Lists what a move would leave behind
 │   ├── export-state.sh, import-state.sh  # Encrypted Terraform state and secrets
+│   ├── connect-second-brain.sh        # Gives sessions read-only wiki/ and okf/
 │   └── sandbox.py                     # Implements these commands
 ├── tests/                             # Automated tests and the reviewer benchmark
 └── customers/                         # Ignored by the core repository
@@ -141,6 +147,7 @@ This workspace provides a structured, citation-enforced, Git-audited engineering
             ├── adr.md                 # Includes the Gate 2 approval record
             ├── claim-review.json      # Reviewer results and human decisions
             ├── poc/
+            ├── lessons.md             # Optional; from /capture-lesson
             └── handoff-guide.md
 ```
 
@@ -181,7 +188,7 @@ Every AI assistant operating anywhere inside `<COPILOT_ROOT>` MUST obey these Gi
    - Open the project with `./scripts/open-project.sh customers/<customer>/<project>`. Phases 1 to 6 run in the container.
 2. **Phase 1 — Discovery & Second Brain Lookup (Gate 1):**
    - Populate `discovery.md` with customer goals, IdP topology, AI agent architecture, and `provisioning_stack`.
-   - Query the user's Second Brain for prior Okta AI patterns and known tenant caveats.
+   - Search the Second Brain at `/second-brain` (read-only) for prior patterns and lessons. Cite their public sources, never the Second Brain itself.
    - **Git Checkpoint:** Commit `discovery.md` (`docs(<project-slug>): complete discovery and stack selection`).
 3. **Phase 2 — Architecture Decision Record (Gate 2):**
    - Perform Docs-First lookup against the hosts in `templates/trusted-sources.json`.
@@ -202,7 +209,8 @@ Every AI assistant operating anywhere inside `<COPILOT_ROOT>` MUST obey these Gi
    - Then run `scripts/review_claims.py`, which repeats the audit and adds the agent review (decision 11).
    - If any error is reported, fix both `references.json` and `handoff-guide.md`, re-run verification until exit code `0`, and commit the fix (`fix(<project-slug>): resolve citation verification findings`).
 7. **Phase 6 — Second Brain Knowledge Extraction (`/capture-lesson`):**
-   - Run `templates/commands/capture-lesson.md` to strip customer-specific data and export generalized patterns/gotchas into the external Second Brain.
+   - `templates/commands/capture-lesson.md` records lessons in the project's `lessons.md`.
+   - A separate Claude Code session in the Second Brain reads the POC through `tools/brain.py`, which hides listed names, addresses, IDs and tokens. The user approves each lesson before it is published (decision 14).
 
 ---
 
@@ -214,7 +222,7 @@ Every AI assistant operating anywhere inside `<COPILOT_ROOT>` MUST obey these Gi
   2. **Finish `docs/first-run-tests.md`**: Claude sign-in, reviewer benchmark and Okta sign-in.
   3. **Run the tests on macOS** and confirm the hooks fire in a live Claude Code session.
   4. **Check the catalog links** with `python3 scripts/verify_citations.py --links templates/standards-catalog.json`.
-  5. **Second Brain Schema Alignment:** Customize `templates/commands/capture-lesson.md` and the project `CLAUDE.md` Gate 1 lookup to match the user's Second Brain path, YAML frontmatter keys and linking conventions.
+  5. **Second Brain:** built in version 9. Run section 5 of `docs/first-run-tests.md` on the Mac.
   6. **Fictional customer trial** through all gates.
 
 ---
@@ -235,3 +243,4 @@ Every AI assistant operating anywhere inside `<COPILOT_ROOT>` MUST obey these Gi
 | 2026-12-15 | One container per customer (decision 12) | Running Claude Code directly in a project folder, and pushing customer repositories with plain Git, are superseded |
 | 2026-12-16 | Okta Terraform provider pinned to 8.0.0 | 8.1.0 is superseded: it was tagged in Git but not published |
 | 2026-12-16 | Sharing by turns, restore, move check and encrypted state export (decision 13) | Manual restore steps in the README are superseded |
+| 2026-12-16 | Second Brain connected in both directions (decision 14) | Exporting notes from projects is superseded |

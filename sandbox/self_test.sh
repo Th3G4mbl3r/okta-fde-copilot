@@ -24,6 +24,15 @@ must "project files are writable" bash -c "touch '$project/.self-test' && rm '$p
 must "sign-in storage is writable" bash -c 'touch /state/.t && rm /state/.t'
 must "Git works here" git status
 
+if [[ -d /second-brain ]]; then
+  echo "Second Brain"
+  must "wiki is readable" test -r /second-brain/wiki/index.md
+  must "okf is readable" test -r /second-brain/okf/index.md
+  deny "wiki is read-only" touch /second-brain/wiki/x
+  deny "okf is read-only" touch /second-brain/okf/x
+  [[ "$(ls -A /second-brain | sort | tr '\n' ' ')" == "okf wiki " ]] && ok "nothing else is visible" || bad "nothing else is visible"
+fi
+
 echo "Isolation"
 grep -q '^CapEff:[[:space:]]*0*$' /proc/self/status && ok "no special privileges" || bad "no special privileges"
 [[ "$(id -u)" != 0 ]] && ok "not running as root" || bad "not running as root"

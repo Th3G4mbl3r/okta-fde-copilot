@@ -19,8 +19,11 @@ git log --oneline
 | Also `feat(core): run each customer in its own container` | 3E |
 | Also `fix(core): use published Okta versions and fix a waiting test` | 3F |
 | Also `feat(core): share and move customers between Macs` | 3G |
+| Also `fix(core): keep personal sandbox files out of the tests` | 3H |
 
-Each zip holds the full workspace, so later versions include earlier ones. Extracting them in order gives you one commit per version. **To skip the history,** extract only version 8, run step 2, then use the commands in 3H.
+Each zip holds the full workspace, so later versions include earlier ones. Extracting them in order gives you one commit per version. **To skip the history,** extract only version 9, run step 2, then use the commands in 3I.
+
+The Second Brain is a separate repository with its own commit. See section 8.
 
 ## 2. Set up once
 
@@ -209,13 +212,34 @@ Why:
 EOF
 ```
 
-### 3H. Everything in one commit (only if you skipped 3A to 3G)
+### 3H. Version 9 (`okta-copilot-workspace-v9.zip`)
+
+```bash
+git add -- .claude ARCHITECTURE_PLAN.md CLAUDE.md README.md docs sandbox scripts templates tests
+git diff --cached --stat
+git commit -F - <<'EOF'
+feat(core): connect the Second Brain to customer sessions
+
+What changed:
+- Added connect-second-brain.sh and read-only access to wiki/ and okf/
+- Checked the Second Brain for customer details when a project opens
+- Changed /capture-lesson to record lessons in the project
+- Defined how Gate 1 searches and uses the Second Brain
+- Corrected the Okta menu path and recorded the untested Okta sign-in
+
+Why:
+- Reuse earlier lessons without showing one customer to another
+- Let the Second Brain read POCs through its anonymising tool
+EOF
+```
+
+### 3I. Everything in one commit (only if you skipped 3A to 3H)
 
 ```bash
 git add -- .copilot-root .gitignore .claude ARCHITECTURE_PLAN.md CLAUDE.md README.md docs sandbox scripts templates tests
 git diff --cached --stat
 git commit -F - <<'EOF'
-feat(core): set up Okta AI SE Copilot workspace version 8
+feat(core): set up Okta AI SE Copilot workspace version 9
 
 What changed:
 - Added the core workspace: rules, templates, skills, scripts and hooks
@@ -319,3 +343,42 @@ To undo your last commit but keep the changes, **only if you have not pushed it*
 ```bash
 git reset --soft HEAD~1
 ```
+
+## 8. The Second Brain repository
+
+Run these in the **Second Brain folder**, not here.
+
+**Do not drag the extracted folders over it in Finder.** Finder can replace `wiki/` instead of merging it, which would delete your notes. `second-brain-update.zip` holds changed files only. Use `unzip`:
+
+```bash
+git status --short
+unzip -l ~/Downloads/second-brain-update.zip
+unzip -o ~/Downloads/second-brain-update.zip
+git diff
+```
+
+The first command should show no changes of your own. Commit or copy them first if it does. Then:
+
+```bash
+python3 -m unittest discover -s tests
+python3 tools/brain.py setup "<this workspace folder>"
+python3 okf/build.py && python3 htmlwiki/build.py
+python3 tools/brain.py check
+git add -- .claude .gitignore CLAUDE.md README.md htmlwiki okf tests tools wiki
+git diff --cached --stat
+git commit -F - <<'EOF'
+feat(vault): keep customer details out of the Second Brain
+
+What changed:
+- Added customer confidentiality rules and the lesson page type
+- Added tools/brain.py to read POCs with customer details hidden
+- Added a Claude Code hook, commit checks and tests
+- Rebuilt okf/ and htmlwiki/
+
+Why:
+- Customer sessions can now read wiki/ and okf/
+- A lesson from one customer must not identify them to another
+EOF
+```
+
+`setup` turns on the commit checks. The two build commands stop on an error.

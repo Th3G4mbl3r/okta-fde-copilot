@@ -34,4 +34,4 @@ ai_architecture:
 - **Out-of-Scope / Constraints:** 
 
 ## 4. Prior Art from Second Brain
-- *Notes or patterns retrieved during Gate 1:*
+- *Pages read during Gate 1, and what each one changed (or "not available"):*

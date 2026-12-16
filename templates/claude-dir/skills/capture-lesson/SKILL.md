@@ -1,6 +1,6 @@
 ---
 name: capture-lesson
-description: Export a sanitised lesson from this customer project to the Second Brain
+description: Record what this customer project taught, for the Second Brain to generalise later
 disable-model-invocation: true
 ---
 
