@@ -38,7 +38,7 @@ class TwoMacs(Base):
         self.ok(self.run_("git", "init", "-q", "--bare", self.online))
         self.ok(self.run_("bash", "scripts/setup.sh"))
         self.other = self.tmp / "mac two"
-        shutil.copytree(str(self.root), str(self.other))
+        shutil.copytree(str(self.root), str(self.other))  # Already free of personal files.
         self.ok(self.new("customers/acme/one"))
         self.ok(self.script("backup-customer", "customers/acme", ADDRESS))
 

@@ -26,13 +26,19 @@ FAKE_TOKEN = "00" + "aB3" * 13 + "x"  # Built at runtime so this file passes the
 MESSAGE = "docs(%s): test\n\nWhat changed:\n- x\n\nWhy:\n- y\n"
 
 
+def copy_workspace(source, target):
+    """Copy the workspace without anything personal to this Mac."""
+    shutil.copytree(str(source), str(target), ignore=shutil.ignore_patterns(
+        ".git", "customers", ".sandbox", ".mcp.json", ".env", "__pycache__"))
+
+
 class Base(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp()).resolve()
         self.addCleanup(shutil.rmtree, str(self.tmp), True)
         # A space in the path catches quoting mistakes.
         self.root = self.tmp / "co pilot"
-        shutil.copytree(str(SOURCE), str(self.root), ignore=shutil.ignore_patterns(".git", "customers", "__pycache__"))
+        copy_workspace(SOURCE, self.root)
         self.env = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_", "OKTA_", "CLAUDE"))}
         self.env.update(GIT_AUTHOR_NAME="T", GIT_AUTHOR_EMAIL="t@example.com", GIT_COMMITTER_NAME="T",
                         GIT_COMMITTER_EMAIL="t@example.com", GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
@@ -59,6 +65,17 @@ class Base(unittest.TestCase):
 
 
 class Scaffold(Base):
+    def test_tests_never_copy_personal_files(self):
+        used = self.tmp / "used"
+        copy_workspace(self.root, used)
+        for name in (".sandbox/backups", "customers/acme"):
+            (used / name).mkdir(parents=True)
+        (used / ".sandbox/acme.json").write_text("{}")
+        copy_workspace(used, self.tmp / "copy")
+        self.assertFalse((self.tmp / "copy/.sandbox").exists())
+        self.assertFalse((self.tmp / "copy/customers").exists())
+        self.assertTrue((self.tmp / "copy/.claude/settings.json").is_file())
+
     def test_each_customer_has_its_own_repository(self):
         self.ok(self.run_("bash", "scripts/setup.sh"))
         self.ok(self.new("customers/acme/gateway"))

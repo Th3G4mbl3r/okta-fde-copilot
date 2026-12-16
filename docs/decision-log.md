@@ -25,6 +25,7 @@ Why this workspace is the way it is: what was asked, what was decided, which alt
 | 9 | How portable is this, for another machine or a colleague? | Claude simulated a move. Handover works, but two people changing one customer at once is refused safely, with no tool to combine the work. Restore, sync and pre-move tools were proposed, not built. |
 | 10 | Two errors from the first run on the Mac | A test waited for keyboard input, and the container build asked for an unpublished provider version. Both were Claude's mistakes. Fixed in version 6. |
 | 11 | Share by taking turns, with room to grow. Macs only. POCs may need to stay live through a move. How should the two sign-ins and the benchmark be tested? | Version 7: sharing and moving tools, and `docs/first-run-tests.md` |
+| 12 | Results from the Mac: container `PASS`, benchmark `PASS`, 11 test errors | The errors came from one fault in the tests, fixed in version 8 |
 
 ---
 
@@ -199,6 +200,8 @@ Only the reasons written in Gemini's plan are known. **Where a column says "not 
 | The Okta MCP skill relied on tools that do not exist | `okta-mcp-server` source | D8 |
 | Okta's Node SDK 8.4.0 can manage AI agents; Python SDK 3.4.7 and Terraform provider 8.1.0 cannot | Source code at those versions | Note in `stack-router.md` |
 | MCP has a stable extension that applies the ID-JAG draft | `ext-auth` repository | Added to the catalog |
+| The tests copied the user's own `.sandbox/` folder, so 11 of them failed once the sandbox had been used | Run on the user's Mac | Tests now skip everything personal to the Mac |
+| The reviewer (Sonnet) scored 19 of 20, approved no wrong claims and recognised all 8 correct ones. It called one half-true claim "unsupported" instead of "partly supported" | Benchmark in the container on the user's Mac, 2026-12-16 | Sonnet stays the default. The prompt was not tuned to fit the one difference |
 
 ---
 
@@ -216,12 +219,13 @@ Only the reasons written in Gemini's plan are known. **Where a column says "not 
 ## 6. What has not been proven
 
 - On the user's Mac, the user reported on 2026-12-16 that all version 6 tests passed. This replaces earlier notes that some had failed or not been run. Claude's attempt to test with older Bash and Python versions was blocked by its permission system, so only static checks were done.
-- The version 6 container passed its self-test on the user's Mac. Version 7 changes the image, so it must be tested again.
+- The version 7 container passed its self-test on the user's Mac on 2026-12-16. Version 8 does not change the image.
+- The reviewer's benchmark covers 20 claims on three Markdown pages from GitHub. It does not cover ordinary web pages, such as Okta's documentation, or claims that depend on several sources.
 - Sharing and moving were tested with two simulated Macs and a local folder in place of a Git host. Encryption was tested with the real tool, but not in the container. The commands, proxy, tamper checks and backups were tested without it. `open-project.sh --test` checks the real container.
-- Claude sign-in inside the container is untested. The Okta sign-in helper was tested only against a stand-in for Okta.
+- Claude sign-in works in the container: the benchmark used it. The Okta sign-in helper was tested only against a stand-in for Okta.
 - Memory and disk figures are estimates.
 - The hooks have been tested with simulated events, not in a live Claude Code session.
-- The reviewer's command was tested with the real CLI against a stand-in server. No real model has judged a claim yet.
+- The reviewer's command was tested with the real CLI against a stand-in server. That was replaced by the benchmark result in section 4.
 - Catalog links outside GitHub have not been checked by the script.
 - 41 of the 69 catalog entries are `title-only`.
 - No customer project, real or fictional, has been taken through all the gates.

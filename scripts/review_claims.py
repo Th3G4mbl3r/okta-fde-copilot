@@ -33,6 +33,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import urllib.error
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -123,6 +124,8 @@ def page_text(url, trusted):
             charset = response.headers.get_content_charset() or "utf-8"
             raw = response.read(8_000_000)
     except Exception as exc:
+        if isinstance(exc, urllib.error.HTTPError):
+            exc.close()
         return None, "page could not be fetched: %s" % exc
     if final.split("#")[0] != target and not vc.is_trusted(final, trusted):
         return None, "page redirects to an untrusted site: " + final

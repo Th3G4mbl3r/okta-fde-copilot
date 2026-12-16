@@ -18,8 +18,9 @@ git log --oneline
 | Also `feat(core): add agent claim reviewer and decision log` | 3D |
 | Also `feat(core): run each customer in its own container` | 3E |
 | Also `fix(core): use published Okta versions and fix a waiting test` | 3F |
+| Also `feat(core): share and move customers between Macs` | 3G |
 
-Each zip holds the full workspace, so later versions include earlier ones. Extracting them in order gives you one commit per version. **To skip the history,** extract only version 7, run step 2, then use the commands in 3G.
+Each zip holds the full workspace, so later versions include earlier ones. Extracting them in order gives you one commit per version. **To skip the history,** extract only version 8, run step 2, then use the commands in 3H.
 
 ## 2. Set up once
 
@@ -164,6 +165,8 @@ EOF
 
 ### 3F. Version 7 (`okta-copilot-workspace-v7.zip`)
 
+**Known test errors:** 11 tests fail with `FileExistsError` if you have already used the sandbox. The fault is in the tests, and version 8 fixes it. It is safe to commit version 7 if those are the only errors.
+
 ```bash
 git add -- ARCHITECTURE_PLAN.md README.md docs/decision-log.md docs/first-run-tests.md docs/git-commit-guide.md sandbox/Dockerfile sandbox/self_test.sh sandbox/state.sh scripts/export-state.sh scripts/import-state.sh scripts/move-check.sh scripts/restore-customer.sh scripts/sandbox.py scripts/sync-customer.sh templates/CLAUDE.md tests/test_sharing.py
 git diff --cached --stat
@@ -186,13 +189,33 @@ Why:
 EOF
 ```
 
-### 3G. Everything in one commit (only if you skipped 3A to 3F)
+### 3G. Version 8 (`okta-copilot-workspace-v8.zip`)
+
+```bash
+git add -- docs/decision-log.md docs/git-commit-guide.md scripts/review_claims.py scripts/verify_citations.py tests/test_sharing.py tests/test_workspace.py
+git diff --cached --stat
+git commit -F - <<'EOF'
+fix(core): keep personal sandbox files out of the tests
+
+What changed:
+- Stopped tests copying .sandbox/, .mcp.json and .env from this Mac
+- Added a test for that
+- Closed failed web responses, which caused warnings in Python 3.14
+- Recorded the container and claim reviewer results
+
+Why:
+- 11 tests failed once the sandbox had been used
+- Tests should never read real customer settings or backups
+EOF
+```
+
+### 3H. Everything in one commit (only if you skipped 3A to 3G)
 
 ```bash
 git add -- .copilot-root .gitignore .claude ARCHITECTURE_PLAN.md CLAUDE.md README.md docs sandbox scripts templates tests
 git diff --cached --stat
 git commit -F - <<'EOF'
-feat(core): set up Okta AI SE Copilot workspace version 7
+feat(core): set up Okta AI SE Copilot workspace version 8
 
 What changed:
 - Added the core workspace: rules, templates, skills, scripts and hooks

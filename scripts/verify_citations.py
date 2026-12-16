@@ -285,6 +285,7 @@ def fetch(url, attempts=3, timeout=20):
             return None, "moved to " + final
         except urllib.error.HTTPError as exc:
             problem = "HTTP %d" % exc.code
+            exc.close()
             if exc.code in (401, 403):
                 return problem + " (the site may block scripts; open it in a browser)", None
             if exc.code not in (429, 500, 502, 503, 504):
