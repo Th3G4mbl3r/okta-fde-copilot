@@ -15,8 +15,8 @@ Results go to claim-review.json beside the document. Commit that file.
 
 A table column headed "Our design", "Design", "Our assessment" or "Our
 decision" is the author's own choice. The reviewer does not judge it.
-A verdict of supported is kept when the page changes but its quote is still
-on the page. An observation ([Observed: ref-obs-...]) is checked against the
+A verdict of supported, and a person's acceptance, are kept when the page
+changes but the passage quoted is still on it. An observation ([Observed: ref-obs-...]) is checked against the
 approved lesson in the Second Brain.
 
 Exit codes: 0 every claim supported or accepted by a person
@@ -304,7 +304,7 @@ def save_record(path, record):
 
 
 def review(document, claims, trusted, record, model, use_api_key, recheck):
-    """Fill in a verdict for each claim and source. Return (rows, failures)."""
+    """Fill in a verdict for each claim and source. Return (rows, failures, pages)."""
     urls = sorted({url for claim in claims for url in claim["urls"]})
     with ThreadPoolExecutor(max_workers=4) as pool:
         pages = dict(zip(urls, pool.map(lambda url: page_text(url, trusted), urls)))
@@ -351,7 +351,7 @@ def review(document, claims, trusted, record, model, use_api_key, recheck):
                 continue
             for claim, base in work:
                 rows[claim["id"], url] = dict(base, reviewed_at=now(), **results[claim["id"]])
-    return rows, failures
+    return rows, failures, {url: text for url, (text, _problem) in pages.items()}
 
 
 def now():
@@ -361,6 +361,20 @@ def now():
 def evidence_id(claim, rows):
     """A person's decision applies only to this claim and these page versions."""
     return digest(claim["id"], *["%s %s" % (url, rows[claim["id"], url]["page_sha256"]) for url in claim["urls"]])
+
+
+def still_accepted(claim, rows, decisions, pages):
+    """A person's decision holds while each page is unchanged, or still has the passage quoted then."""
+    for decision in decisions:
+        if decision.get("claim_id") != claim["id"]:
+            continue
+        if decision["evidence_id"] == evidence_id(claim, rows):
+            return True
+        kept = decision.get("pages") or {}
+        if kept and all(url in kept and (rows[claim["id"], url]["page_sha256"] == kept[url]["page_sha256"] or (
+                kept[url]["quote"] and pages.get(url) and quote_is_real(kept[url]["quote"], pages[url]))) for url in claim["urls"]):
+            return True
+    return False
 
 
 def show(claim, rows):
@@ -467,7 +481,7 @@ def main():
         raise ReviewerError("no cited claims found outside the reference sections")
     record_path = document.resolve().parent / RECORD_NAME
     record = load_record(record_path)
-    rows, failures = review(document.name, claims, trusted, record, args.model, args.use_api_key, args.recheck)
+    rows, failures, pages = review(document.name, claims, trusted, record, args.model, args.use_api_key, args.recheck)
 
     complete = [c for c in claims if all((c["id"], url) in rows for url in c["urls"])]
     for wanted in args.accept or []:
@@ -478,7 +492,8 @@ def main():
             print("\n%s is already supported. Skipped." % wanted)
             continue
         decision = confirm_by_person(chosen[0], rows)
-        record["decisions"].append(dict(decision, claim_id=wanted, claim=chosen[0]["claim"],
+        evidence = {url: {"page_sha256": rows[wanted, url]["page_sha256"], "quote": rows[wanted, url]["quote"]} for url in chosen[0]["urls"]}
+        record["decisions"].append(dict(decision, claim_id=wanted, claim=chosen[0]["claim"], pages=evidence,
                                         evidence_id=evidence_id(chosen[0], rows), decided_at=now()))
         # Save after each one, so an error later does not lose a decision.
         record["reviews"] = [r for r in record["reviews"] if r["document"] != document.name] + [rows[key] for key in sorted(rows)]
@@ -487,12 +502,11 @@ def main():
     record["reviews"] = [r for r in record["reviews"] if r["document"] != document.name] + [rows[key] for key in sorted(rows)]
     save_record(record_path, record)
 
-    accepted = {d["evidence_id"] for d in record["decisions"]}
     counts = {"supported": 0, "accepted": 0, "unsupported": 0, "person": 0}
     waiting = []
     for claim in complete:
         outcome = combine([rows[claim["id"], url]["verdict"] for url in claim["urls"]])
-        if outcome != "supported" and evidence_id(claim, rows) in accepted:
+        if outcome != "supported" and still_accepted(claim, rows, record["decisions"], pages):
             outcome = "accepted"
         counts[outcome] += 1
         if outcome in ("unsupported", "person"):

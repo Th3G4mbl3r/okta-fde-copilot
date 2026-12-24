@@ -17,5 +17,5 @@ Invoke in Gate 4 after `./poc/` is built and validated.
 5. **Zero Orphan Claims:** Every architectural assertion and configuration step must link to an entry in `./references.json`, in the same paragraph, bullet or table row.
 6. **Drafts Are Labelled:** Say "draft" wherever an Internet-Draft is cited, and give the version checked.
 7. **Example URLs and Tokens:** Put tenant URLs in code formatting. Shorten example tokens (`eyJ...`), because complete ones are blocked as secrets.
-8. **Observations:** cite them as `[Observed: ref-obs-<name>]` and say in words that the behaviour was seen in a live Okta org, with the month and year. List them in the reference index under "Observations". Never say where or for whom.
-9. **Finish with the Audit:** Run the Gate 5 claim review as described in the project `CLAUDE.md`.
+8. **Observations:** cite them as footnotes, `[^ref-obs-<name>]`, with a definition line such as `[^ref-obs-<name>]: Observed in a live Okta org, December 2026.` Never say where or for whom.
+9. **Finish with the Audit:** Run the Gate 5 claim review and `check_guide.py` as described in the project `CLAUDE.md`.

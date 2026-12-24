@@ -137,6 +137,9 @@ This workspace provides a structured, citation-enforced, Git-audited engineering
 │   ├── move-check.sh                  # Lists what a move would leave behind
 │   ├── export-state.sh, import-state.sh  # Encrypted Terraform state and secrets
 │   ├── connect-second-brain.sh        # Gives sessions read-only wiki/ and okf/
+│   ├── update-project.sh              # Applies current template rules to existing projects
+│   ├── scrub-secrets.sh               # Removes passwords and keys from a brief
+│   ├── check_guide.py                 # Checks a handoff guide against poc/
 │   └── sandbox.py                     # Implements these commands
 ├── tests/                             # Automated tests and the reviewer benchmark
 └── customers/                         # Ignored by the core repository
@@ -248,3 +251,4 @@ Every AI assistant operating anywhere inside `<COPILOT_ROOT>` MUST obey these Gi
 | 2026-12-16 | Sharing by turns, restore, move check and encrypted state export (decision 13) | Manual restore steps in the README are superseded |
 | 2026-12-16 | Second Brain connected in both directions (decision 14) | Exporting notes from projects is superseded |
 | 2026-12-24 | Version 10, after the fictional trial (decision 15) | "Second Brain is background, not evidence" is superseded |
+| 2026-12-24 | Version 11: project updates, brief scrubbing, guide checks, name suggestions, automatic exports (D23) | |

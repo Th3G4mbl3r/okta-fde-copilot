@@ -33,6 +33,7 @@ Why this workspace is the way it is: what was asked, what was decided, which alt
 | 17 | The Second Brain is curated by the user, so its knowledge should count as evidence | D20 |
 | 18 | Behaviour seen in a customer's org should be citable for other customers, once anonymised | D21 |
 | 19 | "proceed to build please" | Version 10 |
+| 20 | Asked what "catalog" means, then asked for P9, P4, P13, P10, P6, P16 and P17. P3, P5, P7, P8 and P11 are under review by the user | Version 11 |
 
 ---
 
@@ -244,6 +245,17 @@ Only the reasons written in Gemini's plan are known. **Where a column says "not 
 - **Reviewer version 2:** saved verdicts from version 9 are reviewed again once.
 - **Not done:** listed in section 7.
 
+### D23. Version 11: the first improvements from the list
+- **Date:** 2026-12-24
+- **Decided by:** User chose the items. Claude chose how to build them.
+- **P9 `update-project.sh`:** replaces only template files, shows them first, needs `yes` typed in a terminal, and commits. It runs the repository check before any Git command, because customer folders are untrusted on the Mac.
+- **P4:** a person's acceptance holds while each page is unchanged or still contains the passage quoted when it was accepted. Acceptances from before version 11 keep the old, stricter rule.
+- **P13:** `brain.py names` lists words in the POC that look like names and that the vault never uses. Tested against the real vault and the trial brief: of the brief's 267 words, 26 were not in the vault, and almost all were names, places or business terms.
+- **P10 `scrub-secrets.sh`:** finds the commit check's secrets plus short labelled ones, such as the trial's laptop password. Only a person can confirm the change.
+- **P6 `check_guide.py`:** checks the paths, variables, outputs, resources and defaults that a guide names against `poc/`. Gave no false errors on the trial guide, and warned about nine outputs it never mentioned.
+- **P16:** the Second Brain's commit check rebuilds `okf/` and `htmlwiki/` when `wiki/` or `CLAUDE.md` changes. Tested on a copy of the real vault. That test also showed that the copy of `CLAUDE.md` in `htmlwiki/` was already out of date.
+- **P17:** observations are cited as footnotes, whose definition must say "observed" with the month and year.
+
 ---
 
 ## 4. Findings that changed the design
@@ -299,6 +311,7 @@ Only the reasons written in Gemini's plan are known. **Where a column says "not 
 - 41 of the 69 catalog entries are `title-only`.
 - ~~No customer project, real or fictional, has been taken through all the gates.~~ Superseded 2026-12-24: a fictional project passed every gate, without an Okta org.
 - Version 10 was tested here only, with 61 copilot tests and 22 Second Brain tests. Observation citations have not been used in a real project.
+- Version 11 was tested here with 64 copilot tests and 24 Second Brain tests. The name suggestions and the export rebuild were also tried on the real vault on the user's Mac. `update-project.sh` and `scrub-secrets.sh` have not been run on the Mac.
 
 ## 7. Possible improvements not yet built
 
@@ -316,9 +329,9 @@ Discussed during the work, and not part of version 10. Roughly in order of value
 | # | Improvement | Why |
 | :--- | :--- | :--- |
 | P3 | Search other official pages automatically for each key decision, not only by instruction | The trial's false "can't be linked" claim passed review |
-| P4 | Keep a person's acceptance when a page changes but the quoted passage is still there | Version 10 does this for supported verdicts only |
+| ~~P4~~ | **Built in version 11.** Keep a person's acceptance when a page changes but the quoted passage is still there | Version 10 does this for supported verdicts only |
 | P5 | Extend the benchmark to Okta documentation pages and to claims with several sources | It covers three GitHub pages only |
-| P6 | Check that the handoff guide matches the files in `poc/` | The reviewer checks pages, not the POC |
+| ~~P6~~ | **Built in version 11.** Check that the handoff guide matches the files in `poc/` | The reviewer checks pages, not the POC |
 
 **Catalog and links**
 
@@ -331,8 +344,8 @@ Discussed during the work, and not part of version 10. Roughly in order of value
 
 | # | Improvement | Why |
 | :--- | :--- | :--- |
-| P9 | A script that updates an existing project's `CLAUDE.md` and `.claude/` from the templates | Existing projects keep the version they were created with |
-| P10 | A helper that removes passwords and keys from `brief.md` before it is committed | Version 10 only asks the user to do it |
+| ~~P9~~ | **Built in version 11.** A script that updates an existing project's `CLAUDE.md` and `.claude/` from the templates | Existing projects keep the version they were created with |
+| ~~P10~~ | **Built in version 11.** A helper that removes passwords and keys from `brief.md` before it is committed | Version 10 only asks the user to do it |
 | P11 | Simultaneous work on one customer by several people (sharing option C) | Version 9 supports taking turns |
 | P12 | Decide where customer repositories are backed up, within employer policy (O3) | Still open |
 
@@ -340,11 +353,11 @@ Discussed during the work, and not part of version 10. Roughly in order of value
 
 | # | Improvement | Why |
 | :--- | :--- | :--- |
-| P13 | Suggest likely names to add, by listing capitalised words in a POC that the vault does not use. Shown only in the owner's terminal | Unlisted names are the anonymiser's main gap |
+| ~~P13~~ | **Built in version 11.** Suggest likely names to add, by listing capitalised words in a POC that the vault does not use. Shown only in the owner's terminal | Unlisted names are the anonymiser's main gap |
 | P14 | Guard edits made in Obsidian, and Obsidian Sync | The guards run only in Claude Code and on commits |
 | P15 | Back up `~/.second-brain/private-names.txt` somewhere private | No repository holds it |
-| P16 | Rebuild `okf/` automatically after `wiki/` changes | Customer sessions search `okf/` first, so it can fall behind |
-| P17 | Show observations to customers as footnotes rather than `[Observed: ref-obs-...]` | Easier to read |
+| ~~P16~~ | **Built in version 11.** Rebuild `okf/` automatically after `wiki/` changes | Customer sessions search `okf/` first, so it can fall behind |
+| ~~P17~~ | **Built in version 11.** Show observations to customers as footnotes rather than `[Observed: ref-obs-...]` | Easier to read |
 
 **History**
 

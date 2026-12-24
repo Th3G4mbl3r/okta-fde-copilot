@@ -63,6 +63,23 @@ Files, sign-ins and history are kept when you exit. The container itself is remo
 | Open without the Second Brain | `--no-second-brain` |
 | See the Docker command without running it | `--dry-run` |
 
+### Keep projects current
+
+```bash
+./scripts/update-project.sh customers/acme --dry-run
+./scripts/update-project.sh customers/acme
+```
+
+Existing projects keep the rules they were created with. This replaces only the files that come from `templates/`, shows them first, and commits the change. It checks the repository before running Git.
+
+### Remove passwords from a brief
+
+```bash
+./scripts/scrub-secrets.sh customers/acme/agent-gateway/brief.md
+```
+
+It shows each labelled password, key or token, and replaces them with `<REMOVED>` once you type `yes`. Read the file yourself as well.
+
 ### Rules that keep the sandbox useful
 
 - **Do not start `claude` directly in a customer folder.** That bypasses the container.

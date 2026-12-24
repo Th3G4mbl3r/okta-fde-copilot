@@ -9,8 +9,10 @@
 
 Add --strict to treat uncited technical statements as errors, not warnings.
 
-Observations: an approved lesson in the Second Brain can be cited as
-[Observed: ref-obs-<name>]. Its entry in references.json has source_type
+Observations: an approved lesson in the Second Brain can be cited as a
+footnote, [^ref-obs-<name>], with a definition line such as
+"[^ref-obs-<name>]: Observed in a live Okta org, December 2026." The older
+inline form [Observed: ref-obs-<name>] also works. Its entry in references.json has source_type
 "observation" and names the lesson file. The audit checks that the lesson
 exists and that the owner approved its current text.
 
@@ -35,7 +37,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = ROOT / "templates" / "references.schema.json"
 TRUSTED = ROOT / "templates" / "trusted-sources.json"
 MARKER = "[REQUIRES TENANT VERIFICATION]"
-OBSERVED = re.compile(r"\[Observed:\s*(ref-obs-[a-z0-9-]+)\]")
+OBSERVED = re.compile(r"\[Observed:\s*(ref-obs-[a-z0-9-]+)\]|\[\^(ref-obs-[a-z0-9-]+)\](?!:)")
+FOOTNOTE = re.compile(r"(?m)^\[\^(ref-obs-[a-z0-9-]+)\]:\s*(.*)$")
 OBSERVATION = "observation:"
 TECHNICAL = re.compile(
     r"\b(?:okta|oauth|oidc|openid|saml|rfc ?\d+|id-jag|xaa|cimd|spiffe|svid|mcp|jwt|jwks|pkce|dpop|mtls|"
@@ -197,7 +200,7 @@ def strip_code(text):
 
 def urls_in(text, definitions):
     """Find inline, reference-style, <autolink> and bare URLs, and observations."""
-    found = [OBSERVATION + match.group(1) for match in OBSERVED.finditer(text)]
+    found = [OBSERVATION + (match.group(1) or match.group(2)) for match in OBSERVED.finditer(text)]
     for match in re.finditer(r"https?://[^\s<>\"]+", text):
         url, depth, end = match.group(0), 0, None
         for index, char in enumerate(url):
@@ -249,10 +252,16 @@ def audit_document(path, registry, trusted, strict, report):
     definitions, body = split_definitions(text)
 
     cited, uses, sections = [], [], {}
+    notes = dict(FOOTNOTE.findall(body))
+    for name in sorted({m.group(2) for m in OBSERVED.finditer(body) if m.group(2)}):
+        if name not in notes:
+            report.error("the footnote [^%s] has no definition line" % name)
+        elif not re.search(r"(?i)\bobserved\b.*\b20\d\d\b", notes[name]):
+            report.error("the footnote [^%s] must say it was observed, with the month and year" % name)
     previous_row = False
     for line, section, block, _last in blocks_of(body):
         state = sections.setdefault(section, {"line": line, "technical": False, "cited": False})
-        if not block:
+        if not block or block.startswith("[^"):
             previous_row = False
             continue
         urls = urls_in(block, definitions)

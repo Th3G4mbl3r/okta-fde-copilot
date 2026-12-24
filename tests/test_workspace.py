@@ -145,6 +145,93 @@ class Scaffold(Base):
             self.assertEqual((SOURCE / ".claude" / name).read_text(), (SOURCE / "templates/claude-dir" / name).read_text())
 
 
+class UpdateProject(Base):
+    def person(self, args, answer):
+        """Run in a pseudo-terminal, as a person would."""
+        import pty, select, time
+        pid, fd = pty.fork()
+        if pid == 0:
+            os.chdir(str(self.root))
+            os.execvpe(sys.executable, [sys.executable] + [str(a) for a in args], self.env)
+        out, end, sent = b"", time.time() + 30, False
+        while time.time() < end:
+            if select.select([fd], [], [], 0.2)[0]:
+                try:
+                    data = os.read(fd, 65536)
+                except OSError:
+                    break
+                if not data:
+                    break
+                out += data
+                if not sent and b"Type 'yes'" in out:
+                    os.write(fd, (answer + "\n").encode())
+                    sent = True
+        os.close(fd)
+        return os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]), out.decode()
+
+    def test_updates_only_template_files(self):
+        self.ok(self.run_("bash", "scripts/setup.sh"))
+        self.ok(self.new("customers/acme/one"))
+        self.ok(self.new("customers/acme/two"))
+        repo = self.root / "customers/acme"
+        self.assertIn("Already up to date", self.ok(self.run_("bash", "scripts/update-project.sh", "customers/acme")))
+        (self.root / "templates/CLAUDE.md").write_text("new rules\n")
+        (repo / "one/adr.md").write_text("my design\n")
+        out = self.ok(self.run_("bash", "scripts/update-project.sh", "customers/acme", "--dry-run"))
+        self.assertIn("one/CLAUDE.md", out)
+        self.assertIn("two/CLAUDE.md", out)
+        self.assertEqual(self.run_("bash", "scripts/update-project.sh", "customers/acme").returncode, 1)
+        script = self.root / "scripts/update_project.py"
+        self.assertEqual(self.person([script, "customers/acme/one"], "no")[0], 1)
+        code, out = self.person([script, "customers/acme/one"], "yes")
+        self.assertEqual(code, 0, out)
+        self.assertEqual((repo / "one/CLAUDE.md").read_text(), "new rules\n")
+        self.assertNotEqual((repo / "two/CLAUDE.md").read_text(), "new rules\n")
+        self.assertEqual((repo / "one/adr.md").read_text(), "my design\n")
+        self.assertIn("update project rules", self.git(repo, "log", "-1", "--format=%s"))
+        self.assertIn("one/adr.md", self.git(repo, "status", "--porcelain"))
+        (repo / "two/CLAUDE.md").write_text("edited\n")
+        self.assertIn("uncommitted", self.run_("bash", "scripts/update-project.sh", "customers/acme/two").stderr)
+        self.assertNotEqual(self.run_("bash", "scripts/update-project.sh", "../x").returncode, 0)
+
+
+class ScrubSecrets(Base):
+    def test_finds_labelled_secrets_only(self):
+        brief = self.tmp / "brief.md"
+        brief.write_text("Laptop password: `tulip-482-Kx`.\nKey " + FAKE_TOKEN + "\nThe token is rejected. A password is required.\n"
+                         "client_secret: process.env.X\npassword: <your-password>\n")
+        result = self.run_("bash", "scripts/scrub-secrets.sh", "--check", brief)
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout.count("line "), 2, result.stdout)
+        self.assertNotIn("tulip", result.stdout)
+        self.assertIn("own terminal", self.run_("bash", "scripts/scrub-secrets.sh", brief).stdout)
+        self.assertIn("tulip", brief.read_text())
+        brief.write_text("Nothing secret here.\n")
+        self.ok(self.run_("bash", "scripts/scrub-secrets.sh", "--check", brief))
+
+
+class GuideMatchesPoc(Base):
+    def test_names_paths_and_defaults(self):
+        project = self.tmp / "p"
+        tf = project / "poc/terraform"
+        tf.mkdir(parents=True)
+        (tf / "variables.tf").write_text('variable "access_token_lifetime_minutes" {\n  type = number\n  default = 5\n}\n'
+                                         'variable "claims_introspection_public_jwk" {\n  type = string\n}\n')
+        (tf / "outputs.tf").write_text('output "claims_introspection_client_id" {\n  value = 1\n}\n')
+        (tf / "main.tf").write_text('resource "okta_auth_server" "claims" {\n}\n')
+        guide = project / "handoff-guide.md"
+        good = ("See `poc/terraform/` and `poc/terraform/main.tf`.\n- Set the variable `claims_introspection_public_jwk`.\n"
+                "- Terraform output `claims_introspection_client_id`.\n- `access_token_lifetime_minutes = 5`\n"
+                "- `okta_auth_server.claims`, `client_secret_post`, `grant_type`\n```\nvar.not_checked_in_code\n```\n")
+        guide.write_text(good)
+        script = self.root / "scripts/check_guide.py"
+        self.assertIn("PASS", self.ok(self.run_(sys.executable, script, guide, project / "poc")))
+        for bad in ("`poc/missing.md`", "Terraform output `claims_introspect_client_id`", "`var.lifetime`",
+                    "`access_token_lifetime_minutes = 15`", "`okta_auth_server.survey`", "use `claims_introspection_client_idx`"):
+            guide.write_text(good + bad + "\n")
+            self.assertEqual(self.run_(sys.executable, script, guide, project / "poc").returncode, 1, bad)
+
+
 class GitHooks(Base):
     def setUp(self):
         super().setUp()
@@ -485,7 +572,9 @@ print(json.dumps({"structured_output": {"results": [dict(plan["result"], id=i) f
         self.assertEqual(self.review("--accept", claim)[0], 0)
         self.assertEqual(self.record()["decisions"][0]["by"], "S. Tester")
         self.assertEqual(self.review()[0], 0)
-        self.page = PAGE + "changed"
+        self.page = PAGE + "changed"  # The quoted passage is still there.
+        self.assertEqual(self.review()[0], 0)
+        self.page = PAGE.replace("validators", "clients")
         self.assertEqual(self.review()[0], 3)
 
     def test_several_claims_accepted_in_one_run(self):
@@ -531,6 +620,15 @@ print(json.dumps({"structured_output": {"results": [dict(plan["result"], id=i) f
         lesson.write_text("---\n%s\nconfidentiality_reviewed: 2026-12-24\nreview_hash: %s\n---\n%s" % (front, sha, body))
         self.assertEqual(self.review()[0], 0)
         self.assertIn("Same client", json.loads((self.bin / "call.json").read_text())["input"])
+        self.doc.write_text("# A\n\nOkta rejects an ID-JAG redeemed by another client.[^ref-obs-same-client]\n\n"
+                            "[^ref-obs-same-client]: Observed in a live Okta org, September 2026.\n")
+        self.assertEqual(self.review()[0], 0, "the footnote form")
+        self.doc.write_text(self.doc.read_text().replace("Observed in a live Okta org, September 2026.", "See notes."))
+        self.assertEqual(self.review()[0], 1, "a footnote must say observed, with month and year")
+        self.doc.write_text("# A\n\nOkta rejects it.[^ref-obs-same-client]\n")
+        self.assertEqual(self.review()[0], 1, "a footnote needs its definition")
+        self.doc.write_text("# A\n\nOkta rejects an ID-JAG redeemed by another client.[^ref-obs-same-client]\n\n"
+                            "[^ref-obs-same-client]: Observed in a live Okta org, September 2026.\n")
         lesson.write_text(lesson.read_text() + "Edited later.\n")
         self.assertEqual(self.review()[0], 1, "an edit after approval must fail")
 

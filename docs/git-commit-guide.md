@@ -21,8 +21,9 @@ git log --oneline
 | Also `feat(core): share and move customers between Macs` | 3G |
 | Also `fix(core): keep personal sandbox files out of the tests` | 3H |
 | Also `feat(core): connect the Second Brain to customer sessions` | 3I |
+| Also `feat(core): apply lessons from the fictional customer trial` | 3J |
 
-Each zip holds the full workspace, so later versions include earlier ones. Extracting them in order gives you one commit per version. **To skip the history,** extract only version 10, run step 2, then use the commands in 3J.
+Each zip holds the full workspace, so later versions include earlier ones. Extracting them in order gives you one commit per version. **To skip the history,** extract only version 11, run step 2, then use the commands in 3K.
 
 The Second Brain is a separate repository with its own commit. See section 8.
 
@@ -257,13 +258,41 @@ Why:
 EOF
 ```
 
-### 3J. Everything in one commit (only if you skipped 3A to 3I)
+### 3J. Version 11 (`okta-copilot-workspace-v11.zip`)
+
+```bash
+python3 -m unittest discover -s tests
+git add -- ARCHITECTURE_PLAN.md README.md docs scripts templates tests
+git diff --cached --stat
+git commit -F - <<'EOF'
+feat(core): add project updates, guide checks and brief scrubbing
+
+What changed:
+- Added update-project.sh to apply current rules to existing projects
+- Added scrub-secrets.sh to remove passwords from a brief
+- Added check_guide.py to check a handoff guide against poc/
+- Kept a person's acceptance while the quoted passage stays on the page
+- Allowed observations to be cited as footnotes
+
+Why:
+- First items from the improvement list in docs/decision-log.md
+EOF
+```
+
+Then bring existing projects up to date, one customer at a time:
+
+```bash
+./scripts/update-project.sh customers/<customer> --dry-run
+./scripts/update-project.sh customers/<customer>
+```
+
+### 3K. Everything in one commit (only if you skipped 3A to 3J)
 
 ```bash
 git add -- .copilot-root .gitignore .claude ARCHITECTURE_PLAN.md CLAUDE.md README.md docs sandbox scripts templates tests
 git diff --cached --stat
 git commit -F - <<'EOF'
-feat(core): set up Okta AI SE Copilot workspace version 10
+feat(core): set up Okta AI SE Copilot workspace version 11
 
 What changed:
 - Added the core workspace: rules, templates, skills, scripts and hooks
@@ -434,3 +463,31 @@ EOF
 ```
 
 No rebuild is needed: only the rules, the template and the tool change.
+
+### 8C. Second Brain update for version 11
+
+`second-brain-update-v11.zip` holds changed files only, and includes everything from 8B. If you have not installed 8B yet, skip it and use this instead. In the Second Brain folder:
+
+```bash
+git status --short
+unzip -o ~/Downloads/second-brain-update-v11.zip
+git diff
+python3 -m unittest discover -s tests
+git add -- CLAUDE.md README.md tools tests wiki/templates/lesson.md
+git commit -F - <<'EOF'
+feat(vault): suggest names and rebuild exports on commit
+
+What changed:
+- Listed likely names from a POC when the owner adds names
+- Rebuilt okf/ and htmlwiki/ automatically when wiki/ is committed
+- Accepted anonymised observations from any live Okta org as evidence
+- Added an Observation section and an optional human_reviewed date
+- Warned when an anonymised POC includes a brief or notes
+
+Why:
+- Unlisted names are the anonymiser's main gap
+- Customer sessions search okf/ first, so it must not fall behind
+EOF
+```
+
+This first commit rebuilds the exports itself, because it changes `CLAUDE.md`. That also brings the out-of-date copy of `CLAUDE.md` in `htmlwiki/` up to date.
