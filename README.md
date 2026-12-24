@@ -126,6 +126,7 @@ The Second Brain is a separate folder and repository. Add its own update first, 
 - **Customer sessions can read `wiki/` and `okf/`,** and cannot change them. Claude uses them at Gate 1.
 - **Each time you open a project,** the Second Brain is searched for listed customer names, org addresses, IDs and tokens. If any are found, the project does not open until you fix them or add `--no-second-brain`.
 - **After a POC,** run `/capture-lesson` in the project. Then start Claude Code in the Second Brain folder and ask it to read the POC. It sees an anonymised copy only, and you approve each lesson.
+- **Evidence:** sources listed on `verified` pages can be cited after checking them, and approved lessons can be cited as observations of how Okta behaved in a live org.
 - **The limit:** a customer can be identified without being named. Read every lesson with that in mind.
 
 ## Connect Okta MCP

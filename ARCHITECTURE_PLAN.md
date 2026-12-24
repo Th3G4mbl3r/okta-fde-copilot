@@ -85,6 +85,9 @@ This workspace provides a structured, citation-enforced, Git-audited engineering
    - **Decision:** Customer containers get the Second Brain's `wiki/` and `okf/` read-only. The Second Brain reads POC folders directly through its own tool, `tools/brain.py`, which shows Claude only an anonymised copy.
    - **Safeguards:** a private list of names outside every repository; a hook and commit checks in the Second Brain; a check each time a project opens; and the user's approval of every lesson.
    - **Limit:** the tool cannot recognise an unlisted name, or a customer described without a name.
+15. **Lessons from the Fictional Trial (2026-12-24):**
+   - **Decision:** Gate 2 now records every identity and credential and any conflicting sources. The Second Brain's sources and approved observations count as evidence. The claim reviewer ignores design columns, keeps stable verdicts and records the real person who accepts a claim.
+   - **Why:** see decisions D20 to D22 in `docs/decision-log.md`.
 
 ---
 
@@ -244,3 +247,4 @@ Every AI assistant operating anywhere inside `<COPILOT_ROOT>` MUST obey these Gi
 | 2026-12-16 | Okta Terraform provider pinned to 8.0.0 | 8.1.0 is superseded: it was tagged in Git but not published |
 | 2026-12-16 | Sharing by turns, restore, move check and encrypted state export (decision 13) | Manual restore steps in the README are superseded |
 | 2026-12-16 | Second Brain connected in both directions (decision 14) | Exporting notes from projects is superseded |
+| 2026-12-24 | Version 10, after the fictional trial (decision 15) | "Second Brain is background, not evidence" is superseded |

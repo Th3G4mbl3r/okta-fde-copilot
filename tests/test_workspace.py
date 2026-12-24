@@ -3,6 +3,7 @@
 Everything runs in a temporary copy. No internet, Okta tenant or Claude needed.
 """
 import contextlib
+import hashlib
 import importlib
 import importlib.util
 import io
@@ -212,11 +213,12 @@ class ClaudeHooks(Base):
         for command in ("git add -A", "git add .", "git -C x add --all", "git commit --no-verify -m x", "git commit -nm x", "git commit -am x",
                         "git add -f .env", "git config core.hooksPath /dev/null",
                         "python3 ../../../scripts/review_claims.py --accept abc adr.md references.json", "echo {} > claim-review.json",
-                        "sed -i s/a/b/ claim-review.json", "cd . && rm claim-review.json", "curl -H 'Authorization: SSWS " + FAKE_TOKEN + "'",
+                        "sed -i s/a/b/ claim-review.json", "cd . && rm claim-review.json", "cp x.json claim-review.json", "git show HEAD:a > claim-review.json", "tee claim-review.json < x", "curl -H 'Authorization: SSWS " + FAKE_TOKEN + "'",
                         "cat ../../globex/two/adr.md", "cat " + str(self.globex).replace(" ", "\\ ") + "/adr.md", "ls " + '"' + str(self.globex) + '"'):
             self.assertEqual(self.tool("Bash", command=command), 2, command)
         for command in ("git add -- adr.md", "git add ./adr.md", "git commit -F - -- adr.md", "git commit -m 'docs: an example'", "npm test", "python3 ../../../scripts/review_claims.py adr.md references.json",
-                        "git add -- adr.md claim-review.json", "cat claim-review.json", "git diff --name-only"):
+                        "git add -- adr.md claim-review.json", "cat claim-review.json", "git diff --name-only",
+                        "git add -- claim-review.json 2>&1", "git commit -F - <<'EOF'\ndocs(one): record review\n\nWhat changed:\n- Added claim-review.json\n\nWhy:\n- Gate 5\nEOF"):
             self.assertEqual(self.tool("Bash", command=command), 0, command)
 
     def test_file_rules(self):
@@ -441,7 +443,11 @@ print(json.dumps({"structured_output": {"results": [dict(plan["result"], id=i) f
         self.assertIn("Intro text.", call["input"])
         self.assertEqual(self.review()[0], 0)
         self.assertEqual(self.calls(), 1)
-        self.page = PAGE + "changed"
+        self.page = PAGE + "changed"  # The quoted passage is still there.
+        self.assertEqual(self.review()[0], 0)
+        self.assertEqual(self.calls(), 1)
+        self.assertIn("Kept from", self.record()["reviews"][0]["reason"])
+        self.page = PAGE.replace("validators", "clients") + "changed"
         self.review()
         self.assertEqual(self.calls(), 2)
         self.doc.write_text(self.doc.read_text().replace("requires", "always requires"))
@@ -474,12 +480,59 @@ print(json.dumps({"structured_output": {"results": [dict(plan["result"], id=i) f
         self.assertEqual(self.review()[0], 3)
         claim = self.record()["reviews"][0]["claim_id"]
         self.assertIn("own terminal", self.review("--accept", claim)[0])
-        self.module.confirm_by_person = lambda claim, rows: {"by": "tester", "note": "checked section 3"}
+        self.module.confirm_by_person = lambda claim, rows: {"by": self.module.person(), "note": "checked section 3"}
+        os.environ["GIT_AUTHOR_NAME"] = "S. Tester"
         self.assertEqual(self.review("--accept", claim)[0], 0)
-        self.assertEqual(self.record()["decisions"][0]["by"], "tester")
+        self.assertEqual(self.record()["decisions"][0]["by"], "S. Tester")
         self.assertEqual(self.review()[0], 0)
         self.page = PAGE + "changed"
         self.assertEqual(self.review()[0], 3)
+
+    def test_several_claims_accepted_in_one_run(self):
+        self.doc.write_text("# A\n\nOkta requires `exp` ([XAA](%s)).\n\nOkta requires `iss` ([XAA](%s)).\n" % (OKTA, OKTA))
+        self.plan("partly_supported")
+        code, out = self.review()
+        self.assertEqual(code, 3)
+        ids = [c["id"] for c in self.module.collect_claims(self.doc)]
+        self.assertIn("--accept %s %s adr.md references.json" % (ids[0], ids[1]), out)
+        self.assertIn("open-project.sh --shell", out)
+        self.module.confirm_by_person = lambda claim, rows: {"by": "T", "note": "checked the page"}
+        self.assertEqual(self.review("--accept", *ids)[0], 0)
+        self.assertEqual(len(self.record()["decisions"]), 2)
+        self.assertIn("no reviewed claim", str(self.review("--accept", "000000000000")[0]))
+
+    def test_design_columns_are_not_judged(self):
+        self.doc.write_text("# A\n\n| Need | Okta fact | Our design | Citation |\n| --- | --- | --- | --- |\n"
+                            "| R4 | Introspection shows revocation | Cache 30 s | [XAA](%s) |\n" % OKTA)
+        self.plan()
+        self.review()
+        sent = json.loads((self.bin / "call.json").read_text())["input"]
+        self.assertIn("[design, not reviewed]", sent)
+        self.assertNotIn("Cache 30 s", sent.split("Page text")[0].split("table_header")[0])
+        self.assertIn("Cache 30 s", self.record()["reviews"][0]["claim"])
+
+    def test_observations_are_checked_against_the_approved_lesson(self):
+        brain = self.tmp / "brain"
+        (brain / "wiki/lab").mkdir(parents=True)
+        os.environ["COPILOT_SECOND_BRAIN"] = str(brain)
+        lesson = brain / "wiki/lab/Same client.md"
+        front, body = "title: Same client\ntype: lesson", "\n## Lesson\nThe agent that requests the ID-JAG must also redeem it, or Okta returns invalid_grant.\n"
+        sha = hashlib.sha256((front + "\n---\n" + body).encode()).hexdigest()[:16]
+        refs = json.loads(self.refs.read_text()) + [{"id": "ref-obs-same-client", "title": "Same client", "url": "observation:ref-obs-same-client",
+                 "date_accessed": "2026-12-24", "key_fact": "The requesting agent must redeem the ID-JAG.", "source_type": "observation",
+                 "verification": "fact-checked", "second_brain_page": "wiki/lab/Same client.md", "observed": "2026-09"}]
+        self.refs.write_text(json.dumps(refs))
+        self.doc.write_text("# A\n\nOkta rejects an ID-JAG redeemed by another client [Observed: ref-obs-same-client].\n")
+        # Use the real page reader: it reads the lesson from the Second Brain.
+        sys.modules.pop("review_claims")
+        self.module = importlib.import_module("review_claims")
+        self.plan(quote="must also redeem it, or Okta returns invalid_grant")
+        self.assertEqual(self.review()[0], 1, "an unapproved lesson must fail")
+        lesson.write_text("---\n%s\nconfidentiality_reviewed: 2026-12-24\nreview_hash: %s\n---\n%s" % (front, sha, body))
+        self.assertEqual(self.review()[0], 0)
+        self.assertIn("Same client", json.loads((self.bin / "call.json").read_text())["input"])
+        lesson.write_text(lesson.read_text() + "Edited later.\n")
+        self.assertEqual(self.review()[0], 1, "an edit after approval must fail")
 
     def test_mixed_sources_need_a_person(self):
         self.assertEqual(self.module.combine(["supported", "unsupported"]), "person")

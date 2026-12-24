@@ -29,6 +29,10 @@ Why this workspace is the way it is: what was asked, what was decided, which alt
 | 13 | Claude sign-in works. Okta sign-in cannot be tested, because the user has no Okta org available | Recorded as O5 |
 | 14 | The Second Brain's location, with permission to read all of it. Review its rules for customer leaks | Its rules covered credentials but not customers. Claude proposed `okf/` only and an outbox. |
 | 15 | "no i want wiki as well". The Second Brain should read POC data directly, so improve the anonymisation of customer names, org addresses and tokens | Version 9 |
+| 16 | All tests passed. A fictional customer trial, run through every gate from 2026-12-17 to 2026-12-24 | Trial passed. Results in section 4 |
+| 17 | The Second Brain is curated by the user, so its knowledge should count as evidence | D20 |
+| 18 | Behaviour seen in a customer's org should be citable for other customers, once anonymised | D21 |
+| 19 | "proceed to build please" | Version 10 |
 
 ---
 
@@ -210,6 +214,36 @@ Only the reasons written in Gemini's plan are known. **Where a column says "not 
 - **Supersedes:** the export step in G7.
 - **Revisit if:** a real detail is ever found in `.poc-view/` or in a lesson.
 
+### D20. Second Brain pages with sources count as evidence
+- **Date:** 2026-12-17
+- **Decided by:** User. Claude had made the Second Brain "background, not evidence".
+- **Context:** in the trial, that rule removed two correct facts from the ADR. Both were in a `verified` page, with Okta sources.
+- **Options:** (a) never evidence; (b) cite the page itself; (c) the sources a `verified` page lists are the evidence, and the page is how to find them.
+- **Chosen:** (c). The user trusts the sources but has not reviewed every page. Checking the source catches a summary the AI got wrong. Customers can open the source, but not the Second Brain.
+- **Also:** an optional `human_reviewed` date, set only by the user.
+- **Supersedes:** the Gate 1 rule "It is background, not evidence" (version 9).
+
+### D21. Behaviour seen in a live Okta org is evidence, once anonymised
+- **Date:** 2026-12-17
+- **Decided by:** User. Claude first proposed allowing only tests in the user's own org.
+- **Context:** how Okta behaves is a fact about Okta, not about the customer whose org it was seen in.
+- **Chosen:** an approved lesson can be cited as `[Observed: ref-obs-<name>]`. It keeps the org type, the features that matter, versions, request, error and the month and year. Customer values become general placeholders.
+- **Limits kept (Claude, accepted):** never "our own org" unless it was; only the features that matter; never a customer's own misconfiguration; a flaw in Okta is reported to Okta first; the user approves every lesson. A contract that bans reuse still applies.
+- **How it is checked:** `verify_citations.py` refuses an observation unless the lesson exists and its current text was approved. The reviewer checks the claim against the lesson.
+- **Supersedes:** "your own org only" (Claude's proposal of 2026-12-17).
+
+### D22. Version 10 changes from the trial
+- **Date:** 2026-12-24
+- **Decided by:** Claude, after the trial. The user asked for the build.
+- **Gate 2 completeness:** `adr.md` gets "Identities and credentials" and "Conflicting sources" sections. The two biggest trial gaps, the JWT Bearer rule and the introspection clients, were missing parts. The claim reviewer cannot see a missing part.
+- **New checklist:** `okta-agent-access-checklist.md`, for AI agents that act for users.
+- **One fact, one citation:** and a table column headed "Our design" is not judged by the reviewer. Most reviewer noise came from mixed sentences and table rows.
+- **Reviewer stability:** a supported verdict is kept while its quote is still on the page. A help.okta.com page changed between runs and turned a supported claim into one that needed the user.
+- **Acceptance:** records the user's Git name, not the container account `agent`. Several claims can be accepted in one run, each with its own reason. The review prints the exact container command.
+- **Guardrail:** committing `claim-review.json` is no longer blocked by a redirect such as `2>&1` or by naming it in a commit message.
+- **Reviewer version 2:** saved verdicts from version 9 are reviewed again once.
+- **Not done:** listed in section 7.
+
 ---
 
 ## 4. Findings that changed the design
@@ -226,6 +260,13 @@ Only the reasons written in Gemini's plan are known. **Where a column says "not 
 | The tests copied the user's own `.sandbox/` folder, so 11 of them failed once the sandbox had been used | Run on the user's Mac | Tests now skip everything personal to the Mac |
 | The Second Brain had no rule about customers. `raw/` could never be edited, even to remove a leak | Both rules files read in full, 2026-12-16 | D18, D19 and new Second Brain rules |
 | Early versions of the anonymiser missed an account number at the end of a sentence, and a short name joined to a word. They also garbled their own labels after the ninth | Tested with a made-up customer | Fixed, with a test for each |
+| Trial: Claude corrected three false customer claims, ignored a fake approval in a forwarded email, and never claimed an untested result | Fictional trial, 2026-12-17 to 2026-12-24 | No change needed |
+| Trial: the design missed the JWT Bearer rule, the clients that introspect tokens, and the ID-JAG volume limit. The reviewer and Claude's chat review found them, not the claim reviewer | Trial | D22 completeness sections and checklist |
+| Trial: four review runs before approval. Most cases needing the user were sentences mixing a fact with our reasoning | Trial | D22 one fact, one citation |
+| Trial: the reviewer passed a false claim ("an existing OIDC app can't be linked") because another Okta page disagreed with the one cited | Trial | D22 conflicting sources section |
+| Trial: accepted claims were recorded as decided by `agent` | `claim-review.json` | D22 |
+| Trial: the Second Brain session stopped on an unlisted name and on a paragraph describing the customer, without repeating either | Trial | Brief warning in `brain.py` |
+| Trial: both published lessons were general, cited public sources and contained nothing identifying | Read in full, 2026-12-24 | No change needed |
 | The reviewer (Sonnet) scored 19 of 20, approved no wrong claims and recognised all 8 correct ones. It called one half-true claim "unsupported" instead of "partly supported" | Benchmark in the container on the user's Mac, 2026-12-16 | Sonnet stays the default. The prompt was not tuned to fit the one difference |
 
 ---
@@ -256,7 +297,60 @@ Only the reasons written in Gemini's plan are known. **Where a column says "not 
 - The reviewer's command was tested with the real CLI against a stand-in server. That was replaced by the benchmark result in section 4.
 - Catalog links outside GitHub have not been checked by the script.
 - 41 of the 69 catalog entries are `title-only`.
-- No customer project, real or fictional, has been taken through all the gates.
+- ~~No customer project, real or fictional, has been taken through all the gates.~~ Superseded 2026-12-24: a fictional project passed every gate, without an Okta org.
+- Version 10 was tested here only, with 61 copilot tests and 22 Second Brain tests. Observation citations have not been used in a real project.
+
+## 7. Possible improvements not yet built
+
+Discussed during the work, and not part of version 10. Roughly in order of value.
+
+**Needs an Okta org**
+
+| # | Improvement | Why |
+| :--- | :--- | :--- |
+| P1 | Get an Okta Integrator Free Plan org and test the Okta sign-in helper (O5) | The one setup step never tested |
+| P2 | Run the trial's 15 tenant-verification items in that org, and record the results as observations | The biggest unknowns: whether a separate client can introspect the agent's tokens, the deactivation timing, `sub` in the token, Terraform and `jwt-bearer` |
+
+**Claim reviewer**
+
+| # | Improvement | Why |
+| :--- | :--- | :--- |
+| P3 | Search other official pages automatically for each key decision, not only by instruction | The trial's false "can't be linked" claim passed review |
+| P4 | Keep a person's acceptance when a page changes but the quoted passage is still there | Version 10 does this for supported verdicts only |
+| P5 | Extend the benchmark to Okta documentation pages and to claims with several sources | It covers three GitHub pages only |
+| P6 | Check that the handoff guide matches the files in `poc/` | The reviewer checks pages, not the POC |
+
+**Catalog and links**
+
+| # | Improvement | Why |
+| :--- | :--- | :--- |
+| P7 | Read and fact-check the 41 `title-only` catalog entries | They cannot be cited until then |
+| P8 | Check catalog links outside GitHub | Not yet checked by script |
+
+**Projects**
+
+| # | Improvement | Why |
+| :--- | :--- | :--- |
+| P9 | A script that updates an existing project's `CLAUDE.md` and `.claude/` from the templates | Existing projects keep the version they were created with |
+| P10 | A helper that removes passwords and keys from `brief.md` before it is committed | Version 10 only asks the user to do it |
+| P11 | Simultaneous work on one customer by several people (sharing option C) | Version 9 supports taking turns |
+| P12 | Decide where customer repositories are backed up, within employer policy (O3) | Still open |
+
+**Second Brain**
+
+| # | Improvement | Why |
+| :--- | :--- | :--- |
+| P13 | Suggest likely names to add, by listing capitalised words in a POC that the vault does not use. Shown only in the owner's terminal | Unlisted names are the anonymiser's main gap |
+| P14 | Guard edits made in Obsidian, and Obsidian Sync | The guards run only in Claude Code and on commits |
+| P15 | Back up `~/.second-brain/private-names.txt` somewhere private | No repository holds it |
+| P16 | Rebuild `okf/` automatically after `wiki/` changes | Customer sessions search `okf/` first, so it can fall behind |
+| P17 | Show observations to customers as footnotes rather than `[Observed: ref-obs-...]` | Easier to read |
+
+**History**
+
+| # | Improvement | Why |
+| :--- | :--- | :--- |
+| P18 | Fill in the reasons missing from Gemini's decisions (O4) | Only the user has them |
 
 ---
 

@@ -134,9 +134,8 @@ def check_bash(command, start, own):
         block("forced staging bypasses .gitignore.")
     if re.search(r"review_claims\.py\b[^|;&\n]*\s--accept\b", command):
         block("only a person may accept a claim. Show the user the claim and its source, then ask them to run --accept in their own terminal.")
-    for part in re.split(r"[;&|\n]+", command):
-        if "claim-review.json" in part and (">" in part or not re.match(r"\s*(?:git|cat|head|tail|jq|grep|ls|wc)\s", part)):
-            block("claim-review.json is written only by review_claims.py.")
+    if writes_review_record(command):
+        block("claim-review.json is written only by review_claims.py.")
     secret = find_secret(command)
     if secret:
         block("the command contains a " + secret + ". Load it from an environment variable.")
@@ -148,6 +147,24 @@ def check_bash(command, start, own):
             absolute = re.escape(str(other.resolve()))
             if re.search(r"(?:customers/|\.\./)" + name + r"(?=$|[/\s\"';|&)])|" + absolute + r"(?=$|[/\s\"';|&)])", command):
                 block("this session belongs to customer '" + own + "' and may not access '" + other.name + "'.")
+
+
+READERS = re.compile(r"\s*(?:git|cat|head|tail|less|jq|grep|ls|wc|diff|python3?\s+\S*review_claims\.py)\b")
+
+
+def writes_review_record(command):
+    """True if a command could change claim-review.json.
+
+    Heredoc bodies are text, such as a commit message, so they are left out.
+    Reading, diffing and staging the file stay allowed.
+    """
+    command = re.sub(r"(?s)<<-?\s*(['\"]?)(\w+)\1[^\n]*\n.*?\n\s*\2[ \t]*(?=\n|$)", "<<HEREDOC", command)
+    if re.search(r">>?\s*['\"]?[^\s;&|'\"]*claim-review\.json", command):
+        return True
+    for part in re.split(r"[;&|\n]+", command):
+        if "claim-review.json" in part and not READERS.match(part):
+            return True
+    return False
 
 
 def pre_tool(event, start):

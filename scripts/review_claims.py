@@ -2,8 +2,8 @@
 """Agent review of whether cited pages support the claims citing them.
 
   review_claims.py <document.md> <references.json>   audit, then review (Gates 2 and 5)
-  review_claims.py --accept <claim-id> <document.md> <references.json>
-                                                     a person accepts one claim
+  review_claims.py --accept <claim-id> [<claim-id> ...] <document.md> <references.json>
+                                                     a person accepts claims, one reason each
   review_claims.py --benchmark                       score the reviewer on known answers
 
 Options: --model NAME, --use-api-key, --skip-links, --recheck
@@ -12,6 +12,12 @@ How it works: this script fetches each cited page. A separate `claude -p`
 process, with no tools and no project instructions, judges the claims against
 that page only. The script then checks that every quote is really on the page.
 Results go to claim-review.json beside the document. Commit that file.
+
+A table column headed "Our design", "Design", "Our assessment" or "Our
+decision" is the author's own choice. The reviewer does not judge it.
+A verdict of supported is kept when the page changes but its quote is still
+on the page. An observation ([Observed: ref-obs-...]) is checked against the
+approved lesson in the Second Brain.
 
 Exit codes: 0 every claim supported or accepted by a person
             1 unsupported claim, failed audit, or the reviewer could not run
@@ -43,7 +49,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import verify_citations as vc  # noqa: E402
 
-REVIEWER_VERSION = "1"  # Raise this when the prompt or rules change.
+REVIEWER_VERSION = "2"  # Raise this when the prompt or rules change.
 BENCHMARK = vc.ROOT / "tests" / "reviewer_benchmark.json"
 RECORD_NAME = "claim-review.json"
 MAX_PAGE = 500_000
@@ -61,7 +67,7 @@ Verdicts:
 
 Be strict about differences that change meaning: MUST versus SHOULD or MAY, required versus optional, one versus one or more, defaults and limits, which party does something, early access versus generally available, and draft versus final. If unsure between two verdicts, choose the less favourable one.
 
-A claim may cite several sources. Judge the whole claim against this page. The context field explains the claim but is not part of it. Ignore link text, formatting and statements about the author's own project or customer.
+Text shown as [design, not reviewed] is the author's own choice. Do not judge it, and do not count it as a missing part. A claim may cite several sources. Judge the whole claim against this page. The context field explains the claim but is not part of it. Ignore link text, formatting and statements about the author's own project or customer.
 
 For supported and partly_supported, copy one continuous passage of 5 to 60 words from the page exactly, character for character, as the quote. For unsupported, quote the contradicting passage if there is one, otherwise use an empty string. Give the reason in one or two sentences. Return exactly one result for every claim id."""
 
@@ -109,10 +115,16 @@ class TextExtractor(html.parser.HTMLParser):
 
 
 readable_url = vc.readable_url
+REGISTRY = {}  # Filled in by main(): normalised URL -> references.json entry.
+DESIGN_COLUMN = re.compile(r"(?i)^\s*\**\s*(?:our\s+)?(?:design|assessment|decision|choice)\b")
 
 
 def page_text(url, trusted):
     """Return (text, problem). Exactly one of them is None."""
+    if url.startswith(vc.OBSERVATION):
+        item = REGISTRY.get(url)
+        problem = vc.lesson_problem(item) if item else "not in references.json"
+        return (None, problem) if problem else (vc.lesson_text(item), None)
     target = readable_url(url)
     if target is None:
         return None, "this kind of GitHub page cannot be read as text"
@@ -222,6 +234,20 @@ def check_results(claims, results, page):
 
 
 # ---------------------------------------------------------------------- claims
+def cells(row):
+    return [cell.strip() for cell in row.strip().strip("|").split("|")]
+
+
+def without_design(row, header):
+    """Hide the cells of design columns, so only the facts are judged."""
+    names = cells(header)
+    values = cells(row)
+    hidden = [i for i, name in enumerate(names) if DESIGN_COLUMN.match(name)]
+    if not hidden or len(values) != len(names):
+        return row
+    return "| " + " | ".join("[design, not reviewed]" if i in hidden else value for i, value in enumerate(values)) + " |"
+
+
 def collect_claims(path):
     """Every cited paragraph, bullet or table row, with its original wording."""
     source = Path(path).read_text(encoding="utf-8")
@@ -245,7 +271,9 @@ def collect_claims(path):
                 context["table_header"] = table_header
             elif previous:
                 context["preceding_text"] = previous[-600:]
-            claims.append({"id": digest(section, original, *urls)[:12], "line": line, "claim": original, "context": context, "urls": urls})
+            review_text = without_design(original, table_header) if table_header and table_header != original else original
+            claims.append({"id": digest(section, original, *urls)[:12], "line": line, "claim": original, "review_text": review_text,
+                           "context": context, "urls": urls})
         if not block.startswith("|"):
             previous = original
     return claims
@@ -281,6 +309,10 @@ def review(document, claims, trusted, record, model, use_api_key, recheck):
     with ThreadPoolExecutor(max_workers=4) as pool:
         pages = dict(zip(urls, pool.map(lambda url: page_text(url, trusted), urls)))
     cached = {(r["claim_id"], r["url"], r["page_sha256"], r["model"], r["reviewer_version"]): r for r in record["reviews"]}
+    # Pages such as help.okta.com change a little on every visit. A supported
+    # verdict stays if the passage it quoted is still on the page.
+    earlier = {(r["claim_id"], r["url"], r["model"], r["reviewer_version"]): r for r in record["reviews"]
+               if r.get("verdict") == "supported" and r.get("quote")}
     rows, todo = {}, {}
     for claim in claims:
         for url in claim["urls"]:
@@ -289,6 +321,9 @@ def review(document, claims, trusted, record, model, use_api_key, recheck):
             base = {"document": document, "claim_id": claim["id"], "claim": claim["claim"], "url": url, "page_sha256": sha,
                     "model": model, "reviewer_version": REVIEWER_VERSION}
             old = cached.get((claim["id"], url, sha, model, REVIEWER_VERSION))
+            kept = earlier.get((claim["id"], url, model, REVIEWER_VERSION))
+            if not old and kept and text is not None and quote_is_real(kept["quote"], text):
+                old = dict(kept, page_sha256=sha, reason="Kept from %s: the quoted passage is still on the page. %s" % (kept["reviewed_at"], kept["reason"]))
             if problem:
                 rows[claim["id"], url] = dict(base, verdict="cannot_tell", quote="", reason=problem, reviewed_at=now())
             elif old and not recheck:
@@ -300,7 +335,7 @@ def review(document, claims, trusted, record, model, use_api_key, recheck):
     def run(item):
         url, work = item
         unique = {claim["id"]: claim for claim, _ in work}
-        asked = [{"id": c["id"], "claim": c["claim"], "context": c["context"]} for c in unique.values()]
+        asked = [{"id": c["id"], "claim": c.get("review_text", c["claim"]), "context": c["context"]} for c in unique.values()]
         results = {}
         for start in range(0, len(asked), 15):
             results.update(ask_reviewer(asked[start:start + 15], pages[url][0], model, use_api_key))
@@ -338,6 +373,15 @@ def show(claim, rows):
                 print('    Page says: "%s"' % row["quote"])
 
 
+def person():
+    """The real name, not the container's account, which is always 'agent'."""
+    name = os.environ.get("GIT_AUTHOR_NAME", "").strip()
+    if not name:
+        done = subprocess.run(["git", "config", "user.name"], capture_output=True, text=True)
+        name = done.stdout.strip()
+    return name or getpass.getuser()
+
+
 def confirm_by_person(claim, rows):
     """Needs a real terminal, so the AI cannot accept claims by itself."""
     if not (sys.stdin.isatty() and sys.stdout.isatty()):
@@ -349,7 +393,7 @@ def confirm_by_person(claim, rows):
         raise ReviewerError("a reason of at least 10 characters is required; nothing was accepted")
     if input("Type the claim id to accept it: ").strip() != claim["id"]:
         raise ReviewerError("the id did not match; nothing was accepted")
-    return {"by": getpass.getuser(), "note": note}
+    return {"by": person(), "account": getpass.getuser(), "note": note}
 
 
 # ------------------------------------------------------------------- benchmark
@@ -384,13 +428,20 @@ def benchmark(model, use_api_key, trusted):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("paths", nargs="*")
-    parser.add_argument("--accept", metavar="CLAIM_ID")
+    parser.add_argument("--accept", metavar="CLAIM_ID", nargs="+")
     parser.add_argument("--benchmark", action="store_true")
     parser.add_argument("--model", default="sonnet")
     parser.add_argument("--use-api-key", action="store_true", help="bill ANTHROPIC_API_KEY instead of the Claude plan")
     parser.add_argument("--skip-links", action="store_true", help="skip the separate HTTP 200 check")
     parser.add_argument("--recheck", action="store_true", help="ignore saved verdicts")
     args = parser.parse_args()
+    # --accept takes several ids, so it also swallows file names that follow it.
+    if args.accept:
+        files = [item for item in args.accept if item.endswith((".md", ".json"))]
+        args.accept = [item for item in args.accept if item not in files] or None
+        args.paths = files + args.paths if files and len(args.paths) < 2 else args.paths
+        if not args.accept:
+            parser.error("--accept needs at least one claim id")
     trusted = json.loads(vc.TRUSTED.read_text(encoding="utf-8"))["sources"]
     if args.benchmark:
         return benchmark(args.model, args.use_api_key, trusted)
@@ -401,7 +452,10 @@ def main():
         raise ReviewerError("document not found: %s" % document)
 
     report = vc.Report()
-    urls, _ = vc.audit_document(document, vc.load_registry(refs, trusted, report), trusted, False, report)
+    registry = vc.load_registry(refs, trusted, report)
+    REGISTRY.clear()
+    REGISTRY.update(registry)
+    urls, _ = vc.audit_document(document, registry, trusted, False, report)
     if not report.errors and not args.skip_links:
         vc.check_links(urls, report)
     if report.errors:
@@ -416,21 +470,26 @@ def main():
     rows, failures = review(document.name, claims, trusted, record, args.model, args.use_api_key, args.recheck)
 
     complete = [c for c in claims if all((c["id"], url) in rows for url in c["urls"])]
-    if args.accept:
-        chosen = [c for c in complete if c["id"] == args.accept]
+    for wanted in args.accept or []:
+        chosen = [c for c in complete if c["id"] == wanted]
         if not chosen:
-            raise ReviewerError("no reviewed claim has the id " + args.accept)
+            raise ReviewerError("no reviewed claim has the id %s. Earlier acceptances in this run were saved." % wanted)
         if combine([rows[chosen[0]["id"], url]["verdict"] for url in chosen[0]["urls"]]) == "supported":
-            raise ReviewerError("that claim is already supported")
+            print("\n%s is already supported. Skipped." % wanted)
+            continue
         decision = confirm_by_person(chosen[0], rows)
-        record["decisions"].append(dict(decision, claim_id=args.accept, claim=chosen[0]["claim"],
+        record["decisions"].append(dict(decision, claim_id=wanted, claim=chosen[0]["claim"],
                                         evidence_id=evidence_id(chosen[0], rows), decided_at=now()))
+        # Save after each one, so an error later does not lose a decision.
+        record["reviews"] = [r for r in record["reviews"] if r["document"] != document.name] + [rows[key] for key in sorted(rows)]
+        save_record(record_path, record)
     # Keep results for other documents, such as adr.md beside handoff-guide.md.
     record["reviews"] = [r for r in record["reviews"] if r["document"] != document.name] + [rows[key] for key in sorted(rows)]
     save_record(record_path, record)
 
     accepted = {d["evidence_id"] for d in record["decisions"]}
     counts = {"supported": 0, "accepted": 0, "unsupported": 0, "person": 0}
+    waiting = []
     for claim in complete:
         outcome = combine([rows[claim["id"], url]["verdict"] for url in claim["urls"]])
         if outcome != "supported" and evidence_id(claim, rows) in accepted:
@@ -438,6 +497,8 @@ def main():
         counts[outcome] += 1
         if outcome in ("unsupported", "person"):
             show(claim, rows)
+        if outcome == "person":
+            waiting.append(claim["id"])
     for failure in failures:
         print("REVIEWER FAILED: " + failure)
     print("\n%d supported, %d accepted by a person, %d unsupported, %d need a person, %d not reviewed."
@@ -447,7 +508,11 @@ def main():
         print("FAIL")
         return 1
     if counts["person"]:
-        print("NEEDS A PERSON: correct each claim, or have a person run --accept <claim-id>.")
+        print("NEEDS A PERSON: correct each claim, or have a person accept it.")
+        print("To accept, the person opens a container shell from the copilot folder on their Mac:")
+        print("  ./scripts/open-project.sh --shell <customers/customer/project>")
+        print("and runs, inside it:")
+        print("  python3 /workspace/scripts/review_claims.py --skip-links --accept %s %s %s" % (" ".join(waiting), document.name, refs.name))
         return 3
     print("PASS")
     return 0

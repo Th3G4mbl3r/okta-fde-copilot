@@ -9,12 +9,19 @@
 
 Add --strict to treat uncited technical statements as errors, not warnings.
 
+Observations: an approved lesson in the Second Brain can be cited as
+[Observed: ref-obs-<name>]. Its entry in references.json has source_type
+"observation" and names the lesson file. The audit checks that the lesson
+exists and that the owner approved its current text.
+
 What this cannot do: decide whether a page really supports a claim.
 review_claims.py does that. It runs this audit first.
 """
 
 import argparse
+import hashlib
 import json
+import os
 import re
 import sys
 import time
@@ -28,6 +35,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = ROOT / "templates" / "references.schema.json"
 TRUSTED = ROOT / "templates" / "trusted-sources.json"
 MARKER = "[REQUIRES TENANT VERIFICATION]"
+OBSERVED = re.compile(r"\[Observed:\s*(ref-obs-[a-z0-9-]+)\]")
+OBSERVATION = "observation:"
 TECHNICAL = re.compile(
     r"\b(?:okta|oauth|oidc|openid|saml|rfc ?\d+|id-jag|xaa|cimd|spiffe|svid|mcp|jwt|jwks|pkce|dpop|mtls|"
     r"tokens?|scopes?|claims?|issuer|audience|authorization server|client[_ ]id)\b", re.I)
@@ -92,6 +101,34 @@ def is_trusted(url, trusted):
     return False
 
 
+def second_brain():
+    return Path(os.environ.get("COPILOT_SECOND_BRAIN") or "/second-brain")
+
+
+def lesson_problem(item):
+    """None if the lesson exists and its current text was approved by the owner."""
+    page = item.get("second_brain_page", "")
+    if not re.fullmatch(r"wiki/lab/[^/]+\.md", page):
+        return "second_brain_page must name a lesson in wiki/lab/"
+    path = second_brain() / page
+    if not path.is_file():
+        return "the lesson %s was not found. Open the project with the Second Brain connected" % page
+    text = path.read_text(encoding="utf-8")
+    match = re.match(r"^---\n(.*?)\n---\n(.*)$", text, re.S)
+    if not match or not re.search(r"(?mi)^type:\s*[\"']?lesson\b", match.group(1)):
+        return "%s is not a lesson" % page
+    # The same fingerprint as the Second Brain's tools/brain.py approve.
+    front = "\n".join(line for line in match.group(1).splitlines() if not line.startswith(("confidentiality_reviewed:", "review_hash:")))
+    wanted = hashlib.sha256((front + "\n---\n" + match.group(2)).encode()).hexdigest()[:16]
+    if not re.search(r"(?m)^confidentiality_reviewed: \d{4}-\d\d-\d\d$", match.group(1)) or "review_hash: " + wanted not in match.group(1).splitlines():
+        return "%s has not been approved by the owner, or changed after approval" % page
+    return None
+
+
+def lesson_text(item):
+    return (second_brain() / item["second_brain_page"]).read_text(encoding="utf-8")
+
+
 def is_pinned(url):
     """A GitHub link must name a full commit or a version tag, not a branch."""
     parts = urllib.parse.urlsplit(url)
@@ -118,12 +155,24 @@ def load_registry(path, trusted, report):
         if not isinstance(item, dict) or not isinstance(item.get("url"), str):
             continue
         name, url = item.get("id"), item["url"]
+        observation = item.get("source_type") == "observation"
+        if observation != url.startswith(OBSERVATION) or (observation and url != OBSERVATION + str(name)):
+            report.error("%s: an observation has url 'observation:<its id>', and only an observation does" % name)
+        if observation:
+            for field in ("second_brain_page", "observed"):
+                if field not in item:
+                    report.error("%s: an observation needs '%s'" % (name, field))
+            problem = lesson_problem(item)
+            if problem:
+                report.error("%s: %s" % (name, problem))
+            if not str(name).startswith("ref-obs-"):
+                report.error("%s: observation ids start with ref-obs-" % name)
         if name in ids:
             report.error("duplicate id: %s" % name)
         ids.add(name)
         if normalise(url) in registry:
             report.error("duplicate URL: " + url)
-        if not is_trusted(url, trusted):
+        if not observation and not is_trusted(url, trusted):
             report.error("%s is not a trusted source: %s" % (name, url))
         if not is_pinned(url):
             report.error("%s must link to a commit or version tag, not a branch: %s" % (name, url))
@@ -147,8 +196,8 @@ def strip_code(text):
 
 
 def urls_in(text, definitions):
-    """Find inline, reference-style, <autolink> and bare URLs."""
-    found = []
+    """Find inline, reference-style, <autolink> and bare URLs, and observations."""
+    found = [OBSERVATION + match.group(1) for match in OBSERVED.finditer(text)]
     for match in re.finditer(r"https?://[^\s<>\"]+", text):
         url, depth, end = match.group(0), 0, None
         for index, char in enumerate(url):
@@ -237,6 +286,10 @@ def audit_document(path, registry, trusted, strict, report):
 
     for url in sorted(set(cited)):
         item = registry.get(normalise(url))
+        if url.startswith(OBSERVATION):
+            if item is None:
+                report.error("not in references.json: " + url[len(OBSERVATION):])
+            continue
         if not is_trusted(url, trusted):
             report.error("not a trusted source: " + url)
         if item is None:
@@ -300,7 +353,7 @@ def fetch(url, attempts=3, timeout=20):
 
 
 def check_links(urls, report):
-    for url in sorted(set(normalise(item) for item in urls)):
+    for url in sorted(set(normalise(item) for item in urls if not item.startswith(OBSERVATION))):
         error, warning = fetch(readable_url(url) or url)
         if error:
             report.error("%s -> %s" % (url, error))

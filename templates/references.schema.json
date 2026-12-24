@@ -25,8 +25,8 @@
       },
       "url": {
         "type": "string",
-        "format": "uri",
-        "pattern": "^https://"
+        "pattern": "^(?:https://|observation:ref-obs-[a-z0-9-]+$)",
+        "description": "https:// address, or observation:<id> for an observation."
       },
       "date_accessed": {
         "type": "string",
@@ -44,9 +44,10 @@
           "internet-draft",
           "specification",
           "vendor-doc",
-          "source-repo"
+          "source-repo",
+          "observation"
         ],
-        "description": "Internet-Drafts can change and must be called drafts wherever they are cited. Use source-repo for code, SDKs and editors' working copies: they show behaviour or work in progress, not requirements."
+        "description": "Internet-Drafts can change and must be called drafts wherever they are cited. Use source-repo for code, SDKs and editors' working copies: they show behaviour or work in progress, not requirements. Use observation for an approved lesson in the Second Brain that records behaviour seen in a live Okta org."
       },
       "verification": {
         "type": "string",
@@ -60,6 +61,16 @@
         "type": "string",
         "minLength": 1,
         "description": "Draft or specification version that was checked."
+      },
+      "second_brain_page": {
+        "type": "string",
+        "pattern": "^wiki/lab/[^/]+\\.md$",
+        "description": "Observations only: the approved lesson, relative to the Second Brain folder."
+      },
+      "observed": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}$",
+        "description": "Observations only: the month the behaviour was seen."
       }
     },
     "additionalProperties": false

@@ -27,4 +27,16 @@ You cannot write to the Second Brain from here. It is mounted read-only, and the
 - **Status:** confirmed by test | observed once | unexplained
 ```
 
+If the lesson records how Okta behaved in a live org, also add:
+
+```markdown
+- **Org:** preview or production, Identity Engine or Classic, and the Okta release if known
+- **Features that matter:** only those that affect the behaviour
+- **Versions:** SDKs, providers and tools, with exact versions
+- **Request and response:** with values replaced by general placeholders, such as `<okta-domain>`, `<client-id>` and `<auth-server-id>`. Keep the grant type, parameters, error codes and messages exactly
+- **Seen:** how many times, and whether it was reproduced
+```
+
+Never include a customer's own misconfiguration or security weakness. Okta's behaviour can go in. If the behaviour looks like a flaw in Okta itself, tell the user, so that it can be reported to Okta first.
+
 Reading notes and research that are not about a customer belong in the Second Brain itself. Ask the user to add those there.

@@ -20,8 +20,9 @@ git log --oneline
 | Also `fix(core): use published Okta versions and fix a waiting test` | 3F |
 | Also `feat(core): share and move customers between Macs` | 3G |
 | Also `fix(core): keep personal sandbox files out of the tests` | 3H |
+| Also `feat(core): connect the Second Brain to customer sessions` | 3I |
 
-Each zip holds the full workspace, so later versions include earlier ones. Extracting them in order gives you one commit per version. **To skip the history,** extract only version 9, run step 2, then use the commands in 3I.
+Each zip holds the full workspace, so later versions include earlier ones. Extracting them in order gives you one commit per version. **To skip the history,** extract only version 10, run step 2, then use the commands in 3J.
 
 The Second Brain is a separate repository with its own commit. See section 8.
 
@@ -233,13 +234,36 @@ Why:
 EOF
 ```
 
-### 3I. Everything in one commit (only if you skipped 3A to 3H)
+### 3I. Version 10 (`okta-copilot-workspace-v10.zip`)
+
+```bash
+python3 -m unittest discover -s tests
+git add -- .claude ARCHITECTURE_PLAN.md README.md docs scripts templates tests
+git diff --cached --stat
+git commit -F - <<'EOF'
+feat(core): apply lessons from the fictional customer trial
+
+What changed:
+- Added identity, credential and conflicting-source sections to the ADR
+- Added a checklist for AI agents that act for users
+- Allowed approved Second Brain observations to be cited as evidence
+- Made the reviewer skip design columns and keep stable verdicts
+- Recorded the person's name and allowed several acceptances per run
+- Fixed the guardrail that blocked committing claim-review.json
+
+Why:
+- The trial's design gaps were missing parts, not wrong claims
+- Fewer claims should need a person, and the record should name them
+EOF
+```
+
+### 3J. Everything in one commit (only if you skipped 3A to 3I)
 
 ```bash
 git add -- .copilot-root .gitignore .claude ARCHITECTURE_PLAN.md CLAUDE.md README.md docs sandbox scripts templates tests
 git diff --cached --stat
 git commit -F - <<'EOF'
-feat(core): set up Okta AI SE Copilot workspace version 9
+feat(core): set up Okta AI SE Copilot workspace version 10
 
 What changed:
 - Added the core workspace: rules, templates, skills, scripts and hooks
@@ -382,3 +406,31 @@ EOF
 ```
 
 `setup` turns on the commit checks. The two build commands stop on an error.
+
+### 8B. Second Brain update for version 10
+
+`second-brain-update-v10.zip` holds changed files only. In the Second Brain folder:
+
+```bash
+git status --short
+unzip -o ~/Downloads/second-brain-update-v10.zip
+git diff
+python3 -m unittest discover -s tests
+git add -- CLAUDE.md tools/brain.py tests/test_brain.py wiki/templates/lesson.md
+git commit -F - <<'EOF'
+feat(vault): accept anonymised observations as evidence
+
+What changed:
+- Allowed behaviour seen in any live Okta org, once anonymised
+- Listed what an observation keeps and what it replaces
+- Added an Observation section to the lesson template
+- Added an optional human_reviewed date, set only by the owner
+- Warned when an anonymised POC includes a brief or notes
+
+Why:
+- How Okta behaves is a fact about Okta, not about the customer
+- A company description cannot be hidden by any tool
+EOF
+```
+
+No rebuild is needed: only the rules, the template and the tool change.
