@@ -300,7 +300,7 @@ class ClaudeHooks(Base):
         for command in ("git add -A", "git add .", "git -C x add --all", "git commit --no-verify -m x", "git commit -nm x", "git commit -am x",
                         "git add -f .env", "git config core.hooksPath /dev/null",
                         "python3 ../../../scripts/review_claims.py --accept abc adr.md references.json", "echo {} > claim-review.json",
-                        "sed -i s/a/b/ claim-review.json", "cd . && rm claim-review.json", "cp x.json claim-review.json", "git show HEAD:a > claim-review.json", "tee claim-review.json < x", "curl -H 'Authorization: SSWS " + FAKE_TOKEN + "'",
+                        "sed -i s/a/b/ claim-review.json", "echo {} > ../trusted-sources.project.json", "cp x.json trusted-sources.project.json", "cd . && rm claim-review.json", "cp x.json claim-review.json", "git show HEAD:a > claim-review.json", "tee claim-review.json < x", "curl -H 'Authorization: SSWS " + FAKE_TOKEN + "'",
                         "cat ../../globex/two/adr.md", "cat " + str(self.globex).replace(" ", "\\ ") + "/adr.md", "ls " + '"' + str(self.globex) + '"'):
             self.assertEqual(self.tool("Bash", command=command), 2, command)
         for command in ("git add -- adr.md", "git add ./adr.md", "git commit -F - -- adr.md", "git commit -m 'docs: an example'", "npm test", "python3 ../../../scripts/review_claims.py adr.md references.json",
@@ -315,6 +315,7 @@ class ClaudeHooks(Base):
         self.assertEqual(self.tool("Read", file_path="../../globex/two/adr.md"), 2)
         self.assertEqual(self.tool("Grep", pattern="x", path=str(self.root)), 2)
         self.assertEqual(self.tool("Write", file_path=str(self.acme / "claim-review.json"), content="{}"), 2)
+        self.assertEqual(self.tool("Write", file_path=str(self.acme / "trusted-sources.project.json"), content="{}"), 2)
         self.assertEqual(self.tool("Write", file_path=str(self.acme / "poc/.env"), content="x"), 2)
         self.assertEqual(self.tool("Write", file_path=str(self.acme / "poc/.env.example"), content="A=<your-value>"), 0)
         self.assertEqual(self.tool("Write", file_path=str(self.acme / "poc/a.py"), content=FAKE_TOKEN), 2)
@@ -790,6 +791,61 @@ print(json.dumps({"structured_output": {"results": [dict(result, id=i) for i in 
             self.assertEqual(self.module.benchmark("x", False, [], str(key)), 1)
 
 
+class TrustedSources(unittest.TestCase):
+    def setUp(self):
+        sys.path.insert(0, str(SOURCE / "scripts"))
+        self.addCleanup(sys.path.remove, str(SOURCE / "scripts"))
+        for name in ("verify_citations", "sandbox", "trust_source"):
+            sys.modules.pop(name, None)
+            self.addCleanup(sys.modules.pop, name, None)
+        sys.dont_write_bytecode = True
+        self.vc = importlib.import_module("verify_citations")
+        self.trust = importlib.import_module("trust_source")
+
+    def test_excluded_folders_in_any_language(self):
+        source = [{"host": "learn.example.com", "path_prefix": "/", "owner": "X", "exclude_segments": ["answers"]}]
+        self.assertTrue(self.vc.is_trusted("https://learn.example.com/en-us/entra/agent-id/overview", source))
+        for path in ("/en-us/answers/questions/1", "/en-gb/answers/x", "/answers/", "/en-us/Answers/x"):
+            self.assertFalse(self.vc.is_trusted("https://learn.example.com" + path, source), path)
+
+    def test_shipped_list_is_valid_and_excludes_community_pages(self):
+        sources = self.vc.load_trusted()
+        self.assertTrue(all(self.vc.source_problem(s) is None for s in sources))
+        trusted = lambda url: self.vc.is_trusted(url, sources)
+        self.assertTrue(trusted("https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity.html"))
+        self.assertTrue(trusted("https://learn.microsoft.com/en-us/entra/agent-id/what-is-microsoft-entra-agent-id"))
+        self.assertTrue(trusted("https://docs.cloud.google.com/agent-builder/agent-engine/overview"))
+        self.assertTrue(trusted("https://cloud.google.com/vertex-ai/generative-ai/docs/agent-engine/overview"))
+        for url in ("https://learn.microsoft.com/en-us/answers/questions/1", "https://cloud.google.com/blog/products/x",
+                    "https://aws.amazon.com/blogs/security/x", "https://repost.aws/questions/1"):
+            self.assertFalse(trusted(url), url)
+
+    def test_fixed_file_in_the_container(self):
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, str(folder), True)
+        fixed = folder / "trusted-sources.json"
+        fixed.write_text(json.dumps({"sources": [{"host": "docs.vendor.example", "path_prefix": "/api/", "owner": "Vendor"}]}))
+        self.vc.PROJECT_TRUST = fixed
+        self.assertTrue(self.vc.is_trusted("https://docs.vendor.example/api/x", self.vc.load_trusted()))
+        fixed.write_text(json.dumps({"sources": [{"host": "docs.vendor.example", "path_prefix": "api/", "owner": "Vendor"}]}))
+        with self.assertRaises(ValueError):
+            self.vc.load_trusted()
+
+    def test_refused_entries(self):
+        parse, ugc = self.trust.parse_folder, self.trust.user_content_problem
+        for address, whole in (("http://docs.example.com/a/", False), ("https://docs.example.com/a", False),
+                               ("https://docs.example.com/", False), ("https://docs.example.com/a/", True),
+                               ("https://u@docs.example.com/a/", False), ("https://docs.example.com/a/?x=1", False)):
+            with self.assertRaises(self.trust.Problem, msg=address):
+                parse(address, whole)
+        self.assertEqual(parse("https://docs.example.com/", True), ("docs.example.com", "/"))
+        for host in ("repost.aws", "stackoverflow.com", "security.stackexchange.com", "community.okta.com", "someone.github.io", "medium.com"):
+            self.assertTrue(ugc(host, "/x/"), host)
+        self.assertIsNone(ugc("docs.aws.amazon.com", "/"))
+        with self.assertRaises(self.trust.Problem):
+            self.trust.check_excludes(["../x"])
+
+
 class WordGuard(unittest.TestCase):
     def setUp(self):
         sys.path.insert(0, str(SOURCE / "scripts"))
@@ -951,6 +1007,11 @@ class BenchmarkMarking(Base):
         self.assertEqual((len(key), len(verdicts)), (32, 38))
 
     def test_candidate_pages_are_trusted(self):
+        for name in ("review_claims", "verify_citations", "word_guard"):
+            sys.modules.pop(name, None)
+            self.addCleanup(sys.modules.pop, name, None)
+        sys.path.insert(0, str(self.root / "scripts"))
+        self.addCleanup(sys.path.remove, str(self.root / "scripts"))
         spec = importlib.util.spec_from_file_location("check_pages_t", self.root / "scripts/check_pages.py")
         sys.dont_write_bytecode = True
         module = importlib.util.module_from_spec(spec)

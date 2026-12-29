@@ -46,7 +46,7 @@ def main(argv):
     parser.add_argument("--save", metavar="FOLDER", help="save each page's text into a new folder")
     args = parser.parse_args(argv)
     urls = args.urls or read_candidates(CANDIDATES)
-    trusted = json.loads(rc.vc.TRUSTED.read_text(encoding="utf-8"))["sources"]
+    trusted = rc.vc.load_trusted(Path.cwd())
     folder = Path(args.save) if args.save else None
     if folder:
         if folder.exists():

@@ -1,5 +1,5 @@
 {
-  "description": "Only URLs under these hosts and path prefixes may be cited. To add one, name the body that owns it and commit the change. GitHub links must name a commit or version tag, never a branch.",
+  "description": "Only URLs under these hosts and path prefixes may be cited, and only these hosts are reachable from a customer's container. An address containing any folder in exclude_segments is not trusted. Add or remove entries with scripts/trust-source.sh, which also handles sources for one customer only, then commit. GitHub links must name a commit or version tag, never a branch.",
   "sources": [
     { "host": "developer.okta.com", "path_prefix": "/", "owner": "Okta" },
     { "host": "help.okta.com", "path_prefix": "/", "owner": "Okta" },
@@ -16,6 +16,10 @@
     { "host": "modelcontextprotocol.io", "path_prefix": "/", "owner": "Model Context Protocol" },
     { "host": "github.com", "path_prefix": "/modelcontextprotocol/", "owner": "Model Context Protocol source" },
     { "host": "spiffe.io", "path_prefix": "/docs/", "owner": "SPIFFE" },
-    { "host": "github.com", "path_prefix": "/spiffe/", "owner": "SPIFFE specifications and source" }
+    { "host": "github.com", "path_prefix": "/spiffe/", "owner": "SPIFFE specifications and source" },
+    { "host": "docs.aws.amazon.com", "path_prefix": "/", "owner": "Amazon Web Services documentation", "added": "2026-12-29", "added_by": "Th3G4mbl3r" },
+    { "host": "learn.microsoft.com", "path_prefix": "/", "owner": "Microsoft Learn documentation (Azure, Entra, Graph, security)", "exclude_segments": ["answers", "shows", "training", "credentials"], "added": "2026-12-29", "added_by": "Th3G4mbl3r" },
+    { "host": "docs.cloud.google.com", "path_prefix": "/", "owner": "Google Cloud documentation", "added": "2026-12-29", "added_by": "Th3G4mbl3r" },
+    { "host": "cloud.google.com", "path_prefix": "/", "owner": "Google Cloud documentation (older addresses)", "exclude_segments": ["blog", "customers", "events", "find-a-partner"], "added": "2026-12-29", "added_by": "Th3G4mbl3r" }
   ]
 }

@@ -55,6 +55,22 @@ exit
 
 **Fail:** any wrong claim was approved, or fewer than 7 of the 8 correct claims were recognised. Try `--model opus` and compare. Do not rely on a model that fails.
 
+### 2A. New trusted sites can be read
+
+Version 21 trusts AWS, Microsoft Learn and Google Cloud documentation. Check that the reviewer can read their pages, inside the container:
+
+```bash
+python3 /workspace/scripts/check_pages.py \
+  https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity.html \
+  https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles.html \
+  https://learn.microsoft.com/en-us/entra/agent-id/what-is-microsoft-entra-agent-id \
+  https://learn.microsoft.com/en-us/entra/agent-id/what-are-agent-identities \
+  https://docs.cloud.google.com/agent-builder/agent-engine/overview \
+  https://cloud.google.com/vertex-ai/generative-ai/docs/agent-engine/overview
+```
+
+**Pass:** each line says `OK`, and the start and end shown match the page in a browser. **If a page fails,** pages on that site cannot pass claim review; tell Claude before citing that site.
+
 ### 2B. Okta-page benchmark
 
 32 claims on 12 Okta pages, checked blind by a second model (decision log, D28 and D29). Inside the container:

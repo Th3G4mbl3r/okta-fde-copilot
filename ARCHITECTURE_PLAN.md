@@ -138,6 +138,7 @@ This workspace provides a structured, citation-enforced, Git-audited engineering
 │   ├── export-state.sh, import-state.sh  # Encrypted Terraform state and secrets
 │   ├── connect-second-brain.sh        # Gives sessions read-only wiki/ and okf/
 │   ├── update-project.sh              # Applies current template rules to existing projects
+│   ├── trust-source.sh                # Adds or removes trusted sources, globally or for one customer
 │   ├── scrub-secrets.sh               # Removes passwords and keys from a brief
 │   ├── check_guide.py                 # Checks a handoff guide against poc/
 │   └── sandbox.py                     # Implements these commands
@@ -261,3 +262,4 @@ Every AI assistant operating anywhere inside `<COPILOT_ROOT>` MUST obey these Gi
 | 2026-12-29 | Version 18: claims pass a stricter reviewer, a word guard and a second check (D30) | A single reviewer verdict of supported |
 | 2026-12-29 | Version 19: every benchmark run scored; the word guard checks the quote's clause; keys aligned with reviewer version 3 (D31) | |
 | 2026-12-29 | Version 20: benchmark results recorded, P5 closed (D32) | |
+| 2026-12-29 | Version 21: trusted sources per customer, `trust-source.sh`, excluded folders, AWS, Microsoft Learn and Google Cloud documentation trusted (D33) | A single global list edited by hand |

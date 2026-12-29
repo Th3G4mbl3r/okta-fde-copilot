@@ -31,8 +31,9 @@ git log --oneline
 | Also `feat(core): add the Okta-page benchmark key, settled by blind marking` | 3Q |
 | Also `feat(core): check supported claims with a word guard and second review` | 3R |
 | Also `fix(core): score every benchmark run and narrow the word guard` | 3S |
+| Also `docs(core): record benchmark results and close P5` | 3T |
 
-Each zip holds the full workspace, so later versions include earlier ones. Extracting them in order gives you one commit per version. **To skip the history,** extract only version 20, run step 2, then use the commands in 3T.
+Each zip holds the full workspace, so later versions include earlier ones. Extracting them in order gives you one commit per version. **To skip the history,** extract only version 21, run step 2, then use the commands in 3U.
 
 The Second Brain is a separate repository with its own commit. See section 8.
 
@@ -488,13 +489,40 @@ Why:
 EOF
 ```
 
-### 3T. Everything in one commit (only if you skipped 3A to 3S)
+### 3T. Version 21 (`okta-copilot-workspace-v21.zip`)
+
+```bash
+python3 -m unittest discover -s tests
+git add -- ARCHITECTURE_PLAN.md CLAUDE.md README.md .claude docs scripts templates tests
+git diff --cached --stat
+git commit -F - <<'EOF'
+feat(core): trust sources per customer and add cloud vendor docs
+
+What changed:
+- Added trust-source.sh to add, list and remove trusted sources
+- A customer's own sources stay in .sandbox and reach the container read-only
+- Added exclude_segments, so forums and blogs inside a trusted site stay out
+- Trusted AWS, Microsoft Learn and Google Cloud documentation globally
+- Claude's hooks refuse edits to the per-customer trust record
+
+Why:
+- Some sources suit one customer only, and must not be added by Claude
+EOF
+```
+
+Then bring existing projects up to date, so their `CLAUDE.md` has the new rule:
+
+```bash
+./scripts/update-project.sh customers/<customer>
+```
+
+### 3U. Everything in one commit (only if you skipped 3A to 3T)
 
 ```bash
 git add -- .copilot-root .gitignore .claude ARCHITECTURE_PLAN.md CLAUDE.md README.md docs sandbox scripts templates tests
 git diff --cached --stat
 git commit -F - <<'EOF'
-feat(core): set up Okta AI SE Copilot workspace version 20
+feat(core): set up Okta AI SE Copilot workspace version 21
 
 What changed:
 - Added the core workspace: rules, templates, skills, scripts and hooks

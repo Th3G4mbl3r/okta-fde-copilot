@@ -25,6 +25,7 @@ You are working inside the root repository (`<COPILOT_ROOT>`) of the **Okta AI S
 
 ## 4. Testing Core Changes
 - After changing `sandbox/` or `scripts/sandbox.py`, also ask the user to run `./scripts/open-project.sh --test` on a project.
+- Add or remove trusted sources only with `scripts/trust-source.sh`, which the user runs; never edit `templates/trusted-sources.json` or `.sandbox/` directly.
 - After changing `scripts/`, `.claude/`, `templates/githooks/`, `templates/claude-dir/`, the schema or the trusted sources, run `python3 -m unittest discover -s tests`. Do not commit if it fails.
 - Keep `.claude/settings.json`, `.claude/copilot-hook.sh` and `.claude/skills/` identical to `templates/claude-dir/`.
 

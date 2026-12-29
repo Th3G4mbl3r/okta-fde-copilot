@@ -188,6 +188,92 @@ class Opening(Sandboxed):
                 self.assertIn(path.name, text)
 
 
+class TrustPerCustomer(Sandboxed):
+    def person(self, args, answers):
+        """Run in a pseudo-terminal and answer each prompt in turn."""
+        import pty, select, time
+        pid, fd = pty.fork()
+        if pid == 0:
+            os.chdir(str(self.root))
+            os.execvpe(sys.executable, [sys.executable] + [str(a) for a in args], self.env)
+        out, end, left = b"", time.time() + 30, list(answers)
+        while time.time() < end:
+            if select.select([fd], [], [], 0.2)[0]:
+                try:
+                    data = os.read(fd, 65536)
+                except OSError:
+                    break
+                if not data:
+                    break
+                out += data
+                if left and out.rstrip().endswith(b"':"):
+                    os.write(fd, (left.pop(0) + "\n").encode())
+        os.close(fd)
+        return os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]), out.decode()
+
+    def trust(self, *args, answers=("yes",)):
+        return self.person([self.root / "scripts/trust_source.py"] + list(args), answers)
+
+    def test_one_customer_only(self):
+        url = "https://docs.vendor.example/api/"
+        self.assertEqual(self.run_(sys.executable, "scripts/trust_source.py", "add", "customers/acme", url, "Vendor").returncode, 1,
+                         "needs a person at a terminal")
+        code, out = self.trust("add", "customers/acme", url, "Vendor", answers=("no",))
+        self.assertEqual(code, 1, out)
+        code, out = self.trust("add", "customers/acme", url, "Vendor", "--exclude", "blog")
+        self.assertEqual(code, 0, out)
+        settings = json.loads((self.root / ".sandbox/acme.json").read_text())
+        self.assertEqual(settings["okta_org"], "acme-demo.oktapreview.com", "other settings are kept")
+        self.assertEqual(settings["trusted_sources"][0]["exclude_segments"], ["blog"])
+        record = json.loads((self.acme / "trusted-sources.project.json").read_text())
+        self.assertEqual(record["sources"][0]["host"], "docs.vendor.example")
+        log = subprocess.run(["git", "-C", str(self.acme), "log", "-1", "--format=%s"], capture_output=True, text=True, env=self.env).stdout
+        self.assertIn("chore(acme): trust", log)
+        self.assertIn("already trusted", self.trust("add", "customers/acme", url + "v2/", "Vendor")[1])
+        # The container gets the list at a fixed read-only place, and the proxy lets the host through.
+        self.ok(self.open("customers/acme/one"))
+        command = self.calls("run")[-1]
+        self.assertTrue(any("target=/run/copilot/trusted-sources.json,readonly" in m for m in command))
+        self.assertIn("docs.vendor.example", self.calls("create")[-1])
+        self.assertFalse((self.root / ".sandbox/run/acme.trust.json").exists())
+        # Citation checks on the Mac find the customer's list from the folder.
+        refs = {"id": "ref-vendor", "title": "Vendor API", "url": url + "auth", "date_accessed": "2026-12-29",
+                "key_fact": "The token endpoint requires mutual TLS.", "source_type": "vendor-doc", "verification": "fact-checked"}
+        for customer, expected in (("acme", 0), ("globex", 1)):
+            path = self.root / "customers" / customer / "one" / "references.json"
+            path.write_text(json.dumps([refs]))
+            result = self.run_(sys.executable, "scripts/verify_citations.py", "--registry-only", path)
+            self.assertEqual(result.returncode, expected, customer + result.stdout)
+            self.assertEqual("not a trusted source" in result.stdout, bool(expected), result.stdout)
+        # Other customers are not affected.
+        (self.root / ".sandbox/globex.json").write_text(json.dumps({"okta_org": "", "okta_client_id": ""}))
+        self.ok(self.open("customers/globex/one"))
+        self.assertNotIn("docs.vendor.example", self.calls("create")[-1])
+        code, out = self.trust("remove", "customers/acme", url)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(json.loads((self.root / ".sandbox/acme.json").read_text())["trusted_sources"], [])
+
+    def test_global_and_whole_host(self):
+        code, out = self.trust("add", "--global", "https://docs.example.org/", "Example", "--whole-host", answers=("no",))
+        self.assertEqual(code, 1, out)
+        code, out = self.trust("add", "--global", "https://docs.example.org/", "Example", "--whole-host", answers=("whole host", "yes"))
+        self.assertEqual(code, 0, out)
+        self.assertIn("git add -- templates/trusted-sources.json", out)
+        listed = json.loads((self.root / "templates/trusted-sources.json").read_text())["sources"]
+        self.assertEqual(listed[-1]["host"], "docs.example.org")
+        self.assertIn("docs.example.org", self.ok(self.run_(sys.executable, "scripts/trust_source.py", "list", "--global")))
+        code, out = self.trust("add", "customers/acme", "https://docs.example.org/x/", "Example")
+        self.assertIn("already trusted by", out)
+        code, out = self.trust("add", "customers/acme", "https://community.example.org/x/", "Example")
+        self.assertIn("anyone can write", out)
+        code, out = self.trust("remove", "--global", "https://docs.example.org/")
+        self.assertEqual(code, 0, out)
+
+    def test_broken_project_list_stops_the_session(self):
+        self.settings(trusted_sources=[{"host": "docs.vendor.example", "path_prefix": "api/", "owner": "V"}])
+        self.assertNotEqual(self.open("customers/acme/one").returncode, 0)
+
+
 class Tampering(Sandboxed):
     def tampered(self):
         self.assertNotEqual(self.open("customers/acme/one").returncode, 0)

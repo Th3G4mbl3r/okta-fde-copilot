@@ -24,6 +24,9 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import verify_citations as vc  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 LOCAL = ROOT / ".sandbox"  # Ignored by Git and never mounted.
 SLUG = r"[a-z0-9][a-z0-9_-]*"
@@ -153,8 +156,19 @@ def mcp_config(settings):
         "PYTHON_KEYRING_BACKEND": "keyrings.alt.file.PlaintextKeyring", "XDG_DATA_HOME": "/state/okta/" + org, "HTTPS_PROXY": PROXY}}}}
 
 
+def project_sources(settings):
+    """This customer's own trusted sources, checked. They stay in .sandbox/."""
+    sources = settings.get("trusted_sources", [])
+    for source in sources:
+        problem = vc.source_problem(source)
+        if problem:
+            raise Problem("in .sandbox settings: %s" % problem)
+    return sources
+
+
 def allowed_hosts(settings, packages, extra):
     sources = json.loads((ROOT / "templates" / "trusted-sources.json").read_text(encoding="utf-8"))["sources"]
+    sources = sources + project_sources(settings)
     # github.com would allow uploads. Pinned files are read from the raw host.
     hosts = {"raw.githubusercontent.com" if s["host"] == "github.com" else s["host"] for s in sources}
     hosts.update(CLAUDE_HOSTS)
@@ -246,6 +260,8 @@ def session_command(customer, repo, project, image, names, interactive, memory, 
         if folder.is_dir():
             command += mount(folder, inside + "/" + folder.relative_to(repo).as_posix(), True)
     command += mount(names["mcp"], "/run/copilot/mcp.json", True)
+    # Always mounted, even when empty, so the scripts inside never look elsewhere.
+    command += mount(names["trust"], "/run/copilot/trusted-sources.json", True)
     for folder in brain:
         command += mount(folder, "/second-brain/" + folder.name, True)
     name, email = git_identity()
@@ -320,7 +336,8 @@ def open_project(args, claude_args):
         settings = {} if args.test or args.dry_run else configure(customer)
     hosts = allowed_hosts(settings, args.allow_packages, args.allow_host)
     base = "okta-copilot-" + customer
-    names = {"main": base, "proxy": base + "-egress", "inner": base + "-net", "outer": base + "-out", "mcp": LOCAL / "run" / (customer + ".mcp.json")}
+    names = {"main": base, "proxy": base + "-egress", "inner": base + "-net", "outer": base + "-out", "mcp": LOCAL / "run" / (customer + ".mcp.json"),
+             "trust": LOCAL / "run" / (customer + ".trust.json")}
     image = image_tag()
     mode = "test" if args.test else "shell" if args.shell else "claude"
     brain = [] if args.no_second_brain else second_brain(not args.dry_run)
@@ -336,6 +353,7 @@ def open_project(args, claude_args):
         raise Problem("a session for '%s' is already open. Close it first." % customer)
     ensure_image(image)
     save_private(names["mcp"], json.dumps(mcp_config(settings)))
+    save_private(names["trust"], json.dumps({"sources": project_sources(settings)}))
     remove_leftovers(names)
     try:
         start_proxy(names, image, hosts)
@@ -347,6 +365,7 @@ def open_project(args, claude_args):
     finally:
         remove_leftovers(names)
         names["mcp"].unlink()
+        names["trust"].unlink()
     check_repo(repo)
     return code
 

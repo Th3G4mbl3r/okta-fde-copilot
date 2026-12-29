@@ -134,8 +134,9 @@ def check_bash(command, start, own):
         block("forced staging bypasses .gitignore.")
     if re.search(r"review_claims\.py\b[^|;&\n]*\s--accept\b", command):
         block("only a person may accept a claim. Show the user the claim and its source, then ask them to run --accept in their own terminal.")
-    if writes_review_record(command):
-        block("claim-review.json is written only by review_claims.py.")
+    record = writes_record(command)
+    if record:
+        block(RECORDS[record])
     secret = find_secret(command)
     if secret:
         block("the command contains a " + secret + ". Load it from an environment variable.")
@@ -152,19 +153,31 @@ def check_bash(command, start, own):
 READERS = re.compile(r"\s*(?:git|cat|head|tail|less|jq|grep|ls|wc|diff|python3?\s+\S*review_claims\.py)\b")
 
 
-def writes_review_record(command):
-    """True if a command could change claim-review.json.
+RECORDS = {
+    "claim-review.json": "claim-review.json is written only by review_claims.py.",
+    "trusted-sources.project.json": "trusted-sources.project.json is a record kept by the user's trust-source.sh. "
+                                    "If a source should be trusted, show the user the command to run in their own terminal.",
+}
+
+
+def writes_record(command):
+    """The protected record a command could change, or None.
 
     Heredoc bodies are text, such as a commit message, so they are left out.
-    Reading, diffing and staging the file stay allowed.
+    Reading, diffing and staging the files stay allowed.
     """
     command = re.sub(r"(?s)<<-?\s*(['\"]?)(\w+)\1[^\n]*\n.*?\n\s*\2[ \t]*(?=\n|$)", "<<HEREDOC", command)
-    if re.search(r">>?\s*['\"]?[^\s;&|'\"]*claim-review\.json", command):
-        return True
-    for part in re.split(r"[;&|\n]+", command):
-        if "claim-review.json" in part and not READERS.match(part):
-            return True
-    return False
+    for name in RECORDS:
+        if re.search(r">>?\s*['\"]?[^\s;&|'\"]*" + re.escape(name), command):
+            return name
+        for part in re.split(r"[;&|\n]+", command):
+            if name in part and not READERS.match(part):
+                return name
+    return None
+
+
+def writes_review_record(command):
+    return writes_record(command) == "claim-review.json"
 
 
 def pre_tool(event, start):
@@ -191,8 +204,8 @@ def pre_tool(event, start):
                 block("searching this folder would include other customers. Search inside your own project or templates/.")
         if writing and not own and owner:
             block("start Claude Code inside the customer project to edit its files.")
-        if writing and target.name == "claim-review.json":
-            block("claim-review.json is written only by review_claims.py.")
+        if writing and target.name in RECORDS:
+            block(RECORDS[target.name])
         if writing and is_secret_file(target):
             block(target.name + " is a secret file. Write a .example version with placeholders.")
     if writing:

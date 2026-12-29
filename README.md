@@ -154,6 +154,32 @@ The Second Brain is a separate folder and repository. Add its own update first, 
 - **In the container:** enter the client ID when asked. Claude gets read-only scopes. To change them, edit `okta_scopes` in `.sandbox/<customer>.json` on your Mac. Claude cannot see or change that file.
 - **In Claude Desktop:** this runs outside the container. Use `templates/mcp/claude_desktop_config.example.json` and give it one customer's folder.
 
+## Trusted sources
+
+Only pages from trusted sources can be cited, and a customer's container can reach only their hosts (plus Claude's and the customer's Okta org). There are two levels:
+
+| Level | Stored in | Applies to |
+| :--- | :--- | :--- |
+| Global | `templates/trusted-sources.json`, committed | Every project |
+| One customer | `.sandbox/<customer>.json` on your Mac, which Claude cannot see | That customer's projects |
+
+Use `scripts/trust-source.sh` in your own terminal. It asks you to type `yes`:
+
+```bash
+./scripts/trust-source.sh list customers/acme
+./scripts/trust-source.sh add customers/acme https://docs.vendor.example/api/ "Vendor Inc"
+./scripts/trust-source.sh add --global https://docs.example.org/spec/ "Example Standards Body"
+./scripts/trust-source.sh add --global https://learn.example.com/ "Example" --whole-host --exclude answers --exclude blog
+./scripts/trust-source.sh remove customers/acme https://docs.vendor.example/api/
+```
+
+- **Name a folder,** ending with `/`. Trusting a whole site needs `--whole-host` and a second confirmation.
+- **`--exclude`** names folders that are never trusted, wherever they appear in an address, such as `answers` or `blog`. On `learn.microsoft.com` this excludes Q&A in every language (`/en-us/answers/`, `/en-gb/answers/`).
+- **Refused:** sites anyone can write on, such as forums, Q&A sites, Medium, Reddit and AWS re:Post. The list is at the top of `scripts/trust_source.py`.
+- **For one customer,** the command also commits `trusted-sources.project.json` in the customer's repository, as a record for audit. The copy in `.sandbox/` is the one that counts, so editing the record changes nothing, and Claude's hooks refuse to edit it. Changes apply the next time you open a project.
+- **Global changes** need a commit; the command prints the Git commands. Run the tests afterwards.
+- **Before relying on a new site,** check the reviewer can read its pages: `python3 /workspace/scripts/check_pages.py <address>` in a container shell.
+
 ## Check citations and claims
 
 ```bash

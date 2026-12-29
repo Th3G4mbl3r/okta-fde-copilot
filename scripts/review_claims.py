@@ -733,7 +733,10 @@ def main():
         rules = word_guard.parse()
     except word_guard.WordListError as exc:
         raise ReviewerError("the restricting-word list is broken, so nothing was reviewed: %s" % exc)
-    trusted = json.loads(vc.TRUSTED.read_text(encoding="utf-8"))["sources"]
+    try:
+        trusted = vc.load_trusted(Path(args.paths[-1]) if args.paths else Path.cwd())
+    except ValueError as exc:
+        raise ReviewerError("the trusted-source list is broken, so nothing was reviewed: %s" % exc)
     check_model = args.check_model or args.model
     if args.benchmark is not None:
         return benchmark(args.model, args.use_api_key, trusted, args.benchmark or None, max(1, args.repeat),

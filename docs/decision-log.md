@@ -48,6 +48,11 @@ Why this workspace is the way it is: what was asked, what was decided, which alt
 | 32 | Version 18 results: Okta benchmark with `--repeat 3`, then the original benchmark | Claude found the pass bar counted the wrong thing and two guard misfires |
 | 33 | Remove `per`; build the proposed fixes ("yes you can proceed") | Version 19 (D31) |
 | 34 | Version 19 results: both benchmarks pass | P5 closed (D32). Version 20, documents only |
+| 35 | Details for the Okta report, and a Markdown record of the whole conversation for personal use | Record written outside the workspace; report details given |
+| 36 | How to `/export` this conversation | `/export` is a Claude Code command; the account data export is the closest |
+| 37 | What next, and can extra sources be trusted globally or per project? | Global only; per-project not supported. Options A to C |
+| 38 | Plan option B; add AWS, Azure and Google Cloud documentation | Plan and proposed entries given |
+| 39 | "Go ahead and build. I am ok with all 3 recommendations from you." | Version 21 (D33) |
 
 ---
 
@@ -373,6 +378,19 @@ Neither export records rejected alternatives beyond G1 and G4.
 - **Known, accepted:** b08 gets "cannot tell" because the reviewer quotes a JSON example that spans lines; b19 on the concept page varies between partly supported and unsupported. Both send the claim to a person.
 - **What it does not prove:** the benchmarks cover 20 pages and 52 claims written by Claude. Real projects will cite other pages, and the trial showed new kinds of mistakes appear. Rerun both benchmarks when the model, the prompts or the word list change, and add claims from real projects (P5 option D) once policy allows.
 
+### D33. Version 21: trusted sources at two levels, and cloud documentation trusted
+- **Date:** 2026-12-29
+- **Decided by:** User chose option B and approved all three recommendations. Claude designed it.
+- **Before:** one global list, `templates/trusted-sources.json`, decided both what may be cited and which hosts the container can reach. `--allow-host` reached a site for one session but did not make it citable. No per-customer trust; no command.
+- **Global:** unchanged file, now edited with `scripts/trust-source.sh add|remove --global`, then committed.
+- **One customer:** `trusted_sources` in `.sandbox/<customer>.json` on the Mac, which Claude cannot see. It can only add to the global list. `open-project.sh` writes it to a read-only file mounted at the fixed path `/run/copilot/trusted-sources.json`, always mounted even when empty; the citation checker, reviewer and page check read it there, and the proxy lets its hosts through for that customer only. On the Mac, the scripts find it from the customer folder. There is deliberately no option or environment variable naming another list, because Claude could write one.
+- **Record:** the command commits `trusted-sources.project.json` in the customer's repository, after the usual repository check. It is for audit only; the hooks refuse edits to it, and editing it would change nothing.
+- **Checks in the command:** https only; a folder ending in `/`; a whole host only with `--whole-host` and a second typed confirmation; an owner; no entry already covered; refusal of hosts anyone can write on (forums, Q&A sites, Medium, Reddit, Stack Overflow, AWS re:Post, GitHub Pages and similar), listed at the top of `trust_source.py`. It runs only at a terminal on the Mac and asks for `yes`.
+- **New field, `exclude_segments`:** an address with any of these folders anywhere in its path is not trusted, so `/en-us/answers/` and `/en-gb/answers/` are both excluded.
+- **Added globally (approved by the user):** `docs.aws.amazon.com` (whole host); `learn.microsoft.com` (whole host, excluding answers, shows, training, credentials); `docs.cloud.google.com` (whole host); `cloud.google.com` (whole host, excluding blog, customers, events, find-a-partner). Vendor blogs, AWS re:Post, Microsoft Q&A and `docs.amazonaws.cn` are left out. Google Cloud documentation appears on both Google hosts, so both are listed.
+- **Alternatives considered:** a global list only with a command (A, rejected: one customer's sources would apply to all); trust levels such as "corroborate only" (C, deferred until needed); a per-project file in the customer's folder (rejected: Claude can write there).
+- **Not yet checked:** whether the reviewer can read pages on the three new vendor sites. `docs/first-run-tests.md` lists six sample pages to check.
+
 ---
 
 ## 4. Findings that changed the design
@@ -435,6 +453,7 @@ Neither export records rejected alternatives beyond G1 and G4.
 - The private-repository check was tested against a public and a missing GitHub repository, and with local stand-ins. It has not been tried against a real private customer repository or a host other than GitHub.
 - ~~No customer project, real or fictional, has been taken through all the gates.~~ Superseded 2026-12-24: a fictional project passed every gate, without an Okta org.
 - Version 10 was tested here only, with 61 copilot tests and 22 Second Brain tests. Observation citations have not been used in a real project.
+- Version 21 was tested here with 93 copilot tests, with fake Docker. The per-customer list has not been used in a real container.
 - Version 19 was tested here with 86 copilot tests, with a stand-in `claude`.
 - Version 18 was tested here with 84 copilot tests, with a stand-in `claude`. The new stages have not run with the real reviewer.
 - Version 17 was tested here with 73 copilot tests. The settled key has not yet been run against the real reviewer.

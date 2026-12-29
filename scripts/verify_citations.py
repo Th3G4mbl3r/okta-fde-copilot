@@ -36,6 +36,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = ROOT / "templates" / "references.schema.json"
 TRUSTED = ROOT / "templates" / "trusted-sources.json"
+# A customer's own extra sources. In the container this is a read-only file at a
+# fixed place, written by open-project.sh. There is deliberately no option or
+# environment variable to point elsewhere: Claude could write such a file itself.
+PROJECT_TRUST = Path("/run/copilot/trusted-sources.json")
+SOURCE_KEYS = {"host", "path_prefix", "owner", "exclude_segments", "added", "added_by"}
 MARKER = "[REQUIRES TENANT VERIFICATION]"
 OBSERVED = re.compile(r"\[Observed:\s*(ref-obs-[a-z0-9-]+)\]|\[\^(ref-obs-[a-z0-9-]+)\](?!:)")
 FOOTNOTE = re.compile(r"(?m)^\[\^(ref-obs-[a-z0-9-]+)\]:\s*(.*)$")
@@ -95,13 +100,65 @@ def is_trusted(url, trusted):
     path = urllib.parse.unquote(parts.path) or "/"
     if parts.scheme != "https" or parts.username or ".." in path.split("/"):
         return False
+    segments = {segment.lower() for segment in path.split("/") if segment}
     for source in trusted:
         prefix = source["path_prefix"]
         if parts.netloc.lower() == source["host"] and (
             path == prefix.rstrip("/") or path.startswith(prefix if prefix.endswith("/") else prefix + "/")
         ):
+            # An excluded folder anywhere in the path, such as /en-us/answers/, is not trusted.
+            if segments & {name.lower() for name in source.get("exclude_segments", [])}:
+                continue
             return True
     return False
+
+
+def source_problem(source):
+    """None if a trusted-source entry is well formed."""
+    if not isinstance(source, dict) or set(source) - SOURCE_KEYS:
+        return "unexpected fields in a trusted source: %s" % source
+    host, prefix = source.get("host", ""), source.get("path_prefix", "")
+    if not isinstance(host, str) or not re.match(r"^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$", host):
+        return "not a valid host in a trusted source: %r" % host
+    if not isinstance(prefix, str) or not prefix.startswith("/") or ".." in prefix.split("/"):
+        return "the path_prefix must start with '/': %r" % prefix
+    if not str(source.get("owner", "")).strip():
+        return "a trusted source must name its owner: %s%s" % (host, prefix)
+    excludes = source.get("exclude_segments", [])
+    if not isinstance(excludes, list) or not all(isinstance(e, str) and re.match(r"^[a-z0-9][a-z0-9._-]*$", e) for e in excludes):
+        return "exclude_segments must be a list of folder names: %s%s" % (host, prefix)
+    return None
+
+
+def customer_folder(near):
+    """The customer whose folder holds this path, on the Mac, or None."""
+    try:
+        relative = Path(near).resolve().relative_to((ROOT / "customers").resolve())
+    except (ValueError, OSError):
+        return None
+    name = relative.parts[0] if relative.parts else ""
+    return name if re.match(r"^[a-z0-9][a-z0-9_-]*$", name) else None
+
+
+def load_trusted(near=None):
+    """The global sources plus the customer's own, if any. Raises ValueError if broken.
+
+    In the container, the customer's list is the fixed read-only file. On the Mac,
+    it is found from the customer folder that holds `near`."""
+    sources = json.loads(TRUSTED.read_text(encoding="utf-8"))["sources"]
+    extra = []
+    if PROJECT_TRUST.is_file():
+        extra = json.loads(PROJECT_TRUST.read_text(encoding="utf-8")).get("sources", [])
+    elif near is not None:
+        customer = customer_folder(near)
+        settings = ROOT / ".sandbox" / ("%s.json" % customer) if customer else None
+        if settings and settings.is_file():
+            extra = json.loads(settings.read_text(encoding="utf-8")).get("trusted_sources", [])
+    for source in sources + extra:
+        problem = source_problem(source)
+        if problem:
+            raise ValueError(problem)
+    return sources + extra
 
 
 def second_brain():
@@ -386,7 +443,11 @@ def main():
         parser.error("expected " + ("<references.json>" if registry_mode else "<document.md> <references.json>"))
 
     report = Report()
-    trusted = json.loads(TRUSTED.read_text(encoding="utf-8"))["sources"]
+    try:
+        trusted = load_trusted(Path(args.paths[-1]))
+    except ValueError as exc:
+        print("FAIL: the trusted-source list is broken: %s" % exc)
+        return 1
     registry = load_registry(args.paths[-1], trusted, report)
     if registry_mode:
         if args.links:
