@@ -34,6 +34,7 @@ Why this workspace is the way it is: what was asked, what was decided, which alt
 | 18 | Behaviour seen in a customer's org should be citable for other customers, once anonymised | D21 |
 | 19 | "proceed to build please" | Version 10 |
 | 20 | Asked what "catalog" means, then asked for P9, P4, P13, P10, P6, P16 and P17. P3, P5, P7, P8 and P11 are under review by the user | Version 11 |
+| 21 | Remove P15 ("I will backup manually"). Build P7 and P8. A cost-benefit analysis for P3. Customer repositories stay in Git as private repositories, "not made public unless I do it manually" (P12). Explain P5. Would a Markdown export of the Gemini conversation be enough for P18? | Version 12 (D24). P3, P5 and P18 answered in chat |
 
 ---
 
@@ -256,6 +257,16 @@ Only the reasons written in Gemini's plan are known. **Where a column says "not 
 - **P16:** the Second Brain's commit check rebuilds `okf/` and `htmlwiki/` when `wiki/` or `CLAUDE.md` changes. Tested on a copy of the real vault. That test also showed that the copy of `CLAUDE.md` in `htmlwiki/` was already out of date.
 - **P17:** observations are cited as footnotes, whose definition must say "observed" with the month and year.
 
+### D24. Version 12: the catalog is read, and customer repositories stay private
+- **Date:** 2026-12-24
+- **Decided by:** User (P12 and P15). Claude chose how to build P7, P8 and the private-repository check.
+- **P7:** all 41 `title-only` entries were read on 2026-12-24 and now hold one specific requirement with its section number. None are `title-only` now. Drafts record the version read and its expiry. Each fact was taken from the page, quoted in short pieces and otherwise paraphrased; the five SPIFFE pages were read in full at the pinned commit.
+- **P7 change:** the identity-chaining draft has been published as RFC 10092 (December 2026). Its entry was replaced by `ref-rfc-10092`. Nothing cited the old entry.
+- **P8:** every one of the 69 links was opened: the 22 GitHub links by script, the other 47 with Claude's web reader, because only GitHub can be reached from either shell. Results are in section 4.
+- **P12, resolves O3:** each customer is still backed up to its own Git repository, which must be private. Only the user makes one public, by hand. `backup-customer.sh` now tries to read the repository without signing in before each push, and refuses to push if that works. `--allow-public` exists only for a repository the user made public on purpose. If the check cannot tell, the script says so and pushes.
+- **P15 removed:** the user backs up `~/.second-brain/private-names.txt` by hand.
+- **Alternatives considered for P12:** a GitHub API call (needs a token, and works only on GitHub), or a warning instead of a refusal (rejected: a public customer repository is a leak that cannot be undone).
+
 ---
 
 ## 4. Findings that changed the design
@@ -279,6 +290,9 @@ Only the reasons written in Gemini's plan are known. **Where a column says "not 
 | Trial: accepted claims were recorded as decided by `agent` | `claim-review.json` | D22 |
 | Trial: the Second Brain session stopped on an unlisted name and on a paragraph describing the customer, without repeating either | Trial | Brief warning in `brain.py` |
 | Trial: both published lessons were general, cited public sources and contained nothing identifying | Read in full, 2026-12-24 | No change needed |
+| Link check, 2026-12-24: 68 of 69 catalog links open the expected page. `developer.okta.com/docs/concepts/agent-gateway/` could not be checked, because the site blocks Claude's web reader there; it is not known to be broken. The two MCP pages were read from a copy dated 2026-10-27 | Claude's web reader, and `verify_citations.py --links` for GitHub | Recorded. The Agent Gateway page needs checking in a browser |
+| The identity-chaining draft is now RFC 10092. RFC 10070 (November 2026) updates RFC 7523: the authorization server must reject a JWT unless its own issuer identifier is the only audience value | rfc-editor.org, read 2026-12-24 | Catalog updated. Relevant to ID-JAG designs, which build on RFC 7523 |
+| The MCP authorization pages (2026-07-28) still refer to OAuth 2.1 draft 13 and the client ID metadata draft 00. The current versions are 18 and 03 | The MCP pages and Datatracker, 2026-12-24 | Noted. Cite the draft version a claim relies on |
 | The reviewer (Sonnet) scored 19 of 20, approved no wrong claims and recognised all 8 correct ones. It called one half-true claim "unsupported" instead of "partly supported" | Benchmark in the container on the user's Mac, 2026-12-16 | Sonnet stays the default. The prompt was not tuned to fit the one difference |
 
 ---
@@ -289,7 +303,7 @@ Only the reasons written in Gemini's plan are known. **Where a column says "not 
 | :--- | :--- | :--- |
 | O1 | Which sandbox to use | **Resolved by D11** |
 | O2 | Second Brain format | **Resolved by D18 and D19** |
-| O3 | Where customer repositories are backed up | Not decided. Each needs its own private remote, and employer policy may apply |
+| O3 | Where customer repositories are backed up | **Resolved by D24:** each in its own private Git repository; only the user makes one public |
 | O5 | Okta sign-in in the container | Untested with a real org, because the user has none available. Okta offers a free Integrator plan |
 | O4 | Reasons missing from Gemini's decisions | Only the user can supply these, from the Gemini conversation |
 
@@ -307,15 +321,17 @@ Only the reasons written in Gemini's plan are known. **Where a column says "not 
 - Memory and disk figures are estimates.
 - The hooks have been tested with simulated events, not in a live Claude Code session.
 - The reviewer's command was tested with the real CLI against a stand-in server. That was replaced by the benchmark result in section 4.
-- Catalog links outside GitHub have not been checked by the script.
-- 41 of the 69 catalog entries are `title-only`.
+- ~~Catalog links outside GitHub have not been checked by the script.~~ Superseded 2026-12-24: all were opened by hand with Claude's web reader (D24). One could not be read. There is still no script that checks them, because only GitHub can be reached from the shells.
+- ~~41 of the 69 catalog entries are `title-only`.~~ Superseded 2026-12-24: all have been read (D24).
+- The private-repository check was tested against a public and a missing GitHub repository, and with local stand-ins. It has not been tried against a real private customer repository or a host other than GitHub.
 - ~~No customer project, real or fictional, has been taken through all the gates.~~ Superseded 2026-12-24: a fictional project passed every gate, without an Okta org.
 - Version 10 was tested here only, with 61 copilot tests and 22 Second Brain tests. Observation citations have not been used in a real project.
+- Version 12 was tested here with 66 copilot tests.
 - Version 11 was tested here with 64 copilot tests and 24 Second Brain tests. The name suggestions and the export rebuild were also tried on the real vault on the user's Mac. `update-project.sh` and `scrub-secrets.sh` have not been run on the Mac.
 
 ## 7. Possible improvements not yet built
 
-Discussed during the work, and not part of version 10. Roughly in order of value.
+Discussed during the work. Items built are struck through and kept. Roughly in order of value.
 
 **Needs an Okta org**
 
@@ -337,8 +353,8 @@ Discussed during the work, and not part of version 10. Roughly in order of value
 
 | # | Improvement | Why |
 | :--- | :--- | :--- |
-| P7 | Read and fact-check the 41 `title-only` catalog entries | They cannot be cited until then |
-| P8 | Check catalog links outside GitHub | Not yet checked by script |
+| ~~P7~~ | **Built in version 12.** Read and fact-check the 41 `title-only` catalog entries | They cannot be cited until then |
+| ~~P8~~ | **Done in version 12.** Check catalog links outside GitHub | Opened by hand; no script can reach them |
 
 **Projects**
 
@@ -347,7 +363,7 @@ Discussed during the work, and not part of version 10. Roughly in order of value
 | ~~P9~~ | **Built in version 11.** A script that updates an existing project's `CLAUDE.md` and `.claude/` from the templates | Existing projects keep the version they were created with |
 | ~~P10~~ | **Built in version 11.** A helper that removes passwords and keys from `brief.md` before it is committed | Version 10 only asks the user to do it |
 | P11 | Simultaneous work on one customer by several people (sharing option C) | Version 9 supports taking turns |
-| P12 | Decide where customer repositories are backed up, within employer policy (O3) | Still open |
+| ~~P12~~ | **Decided and built in version 12.** Private Git repository per customer; `backup-customer.sh` refuses to push to one anyone can read | D24 |
 
 **Second Brain**
 
@@ -355,7 +371,7 @@ Discussed during the work, and not part of version 10. Roughly in order of value
 | :--- | :--- | :--- |
 | ~~P13~~ | **Built in version 11.** Suggest likely names to add, by listing capitalised words in a POC that the vault does not use. Shown only in the owner's terminal | Unlisted names are the anonymiser's main gap |
 | P14 | Guard edits made in Obsidian, and Obsidian Sync | The guards run only in Claude Code and on commits |
-| P15 | Back up `~/.second-brain/private-names.txt` somewhere private | No repository holds it |
+| ~~P15~~ | **Removed 2026-12-24.** The user backs it up by hand | No repository holds it |
 | ~~P16~~ | **Built in version 11.** Rebuild `okf/` automatically after `wiki/` changes | Customer sessions search `okf/` first, so it can fall behind |
 | ~~P17~~ | **Built in version 11.** Show observations to customers as footnotes rather than `[Observed: ref-obs-...]` | Easier to read |
 

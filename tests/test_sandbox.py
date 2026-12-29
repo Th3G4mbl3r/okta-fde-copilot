@@ -277,6 +277,42 @@ class Backup(Sandboxed):
         self.assertEqual(self.git(store, "rev-parse", "main"), before)
 
 
+class PrivateRepository(Base):
+    """Customer repositories must stay private; only the user makes one public."""
+    def setUp(self):
+        super().setUp()
+        sys.dont_write_bytecode = True
+        sys.path.insert(0, str(SOURCE / "scripts"))
+        self.addCleanup(sys.path.remove, str(SOURCE / "scripts"))
+        sys.modules.pop("sandbox", None)
+        self.addCleanup(sys.modules.pop, "sandbox", None)
+        self.module = importlib.import_module("sandbox")
+
+    def test_addresses(self):
+        address = self.module.anonymous_address
+        self.assertEqual(address("git@github.com:acme/poc.git"), "https://github.com/acme/poc.git")
+        self.assertEqual(address("ssh://git@github.com/acme/poc.git"), "https://github.com/acme/poc.git")
+        self.assertEqual(address("https://github.com/acme/poc.git"), "https://github.com/acme/poc.git")
+        for local in ("/tmp/x.git", "./x", "file:///tmp/x"):
+            self.assertIsNone(address(local), local)
+
+    def test_public_repository_is_refused(self):
+        online = self.tmp / "online.git"
+        self.ok(self.run_("git", "init", "-q", "--bare", online))
+        store = self.tmp / "store.git"
+        self.ok(self.run_("git", "init", "-q", "--bare", store))
+        self.git(store, "remote", "add", "origin", str(online))
+        self.module.store_git = lambda customer: ["git", "--git-dir", str(store)]
+        # A local path stands in for an address that anyone can read.
+        self.module.anonymous_address = lambda address: address
+        self.assertTrue(self.module.publicly_readable(str(online)))
+        with self.assertRaises(self.module.Problem) as caught:
+            self.module.check_private("acme", False)
+        self.assertIn("must be private", str(caught.exception))
+        self.module.check_private("acme", True)
+        self.assertFalse(self.module.publicly_readable(str(self.tmp / "missing.git")) is True)
+
+
 class Proxy(unittest.TestCase):
     def setUp(self):
         sys.path.insert(0, str(SOURCE / "sandbox"))

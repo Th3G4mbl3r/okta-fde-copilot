@@ -94,6 +94,8 @@ It shows each labelled password, key or token, and replaces them with `<REMOVED>
 
 Give the address once. Later, leave it out. The script checks the folder for tampering, copies the commits to `.sandbox/backups/`, scans them for secrets, and pushes from there.
 
+Customer repositories must be private. Before each push, the script tries to read the repository without signing in. If that works, anyone can read it, so nothing is pushed. Only you make a repository public, by hand on GitHub; if you did that on purpose, add `--allow-public`. If the check cannot tell (for example, the site is down), the script says so and pushes, so check the repository's settings yourself.
+
 The core repository ignores `customers/`, so pushing it does not back up customer work.
 
 ### Share a customer: take turns

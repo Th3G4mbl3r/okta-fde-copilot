@@ -12,271 +12,271 @@
     "id": "ref-rfc-6749",
     "title": "RFC 6749: The OAuth 2.0 Authorization Framework",
     "url": "https://www.rfc-editor.org/rfc/rfc6749.html",
-    "date_accessed": "2026-12-15",
-    "key_fact": "Title only: The OAuth 2.0 Authorization Framework. Read the RFC and replace this with the specific requirement relied on.",
+    "date_accessed": "2026-12-24",
+    "key_fact": "Standards Track. §4.1.2: the authorization code MUST expire shortly after it is issued, to limit the damage if it leaks. Updated by RFC 9700 (BCP 240).",
     "source_type": "rfc",
-    "verification": "title-only"
+    "verification": "fact-checked"
   },
   {
     "id": "ref-rfc-6750",
     "title": "RFC 6750: The OAuth 2.0 Authorization Framework: Bearer Token Usage",
     "url": "https://www.rfc-editor.org/rfc/rfc6750.html",
-    "date_accessed": "2026-12-15",
-    "key_fact": "Title only: The OAuth 2.0 Authorization Framework: Bearer Token Usage. Read the RFC and replace this with the specific requirement relied on.",
+    "date_accessed": "2026-12-24",
+    "key_fact": "Standards Track. §5.3: clients MUST always use TLS (https) or equivalent transport security when sending bearer tokens. Updated by RFC 9700.",
     "source_type": "rfc",
-    "verification": "title-only"
+    "verification": "fact-checked"
   },
   {
     "id": "ref-rfc-7009",
     "title": "RFC 7009: OAuth 2.0 Token Revocation",
     "url": "https://www.rfc-editor.org/rfc/rfc7009.html",
-    "date_accessed": "2026-12-15",
-    "key_fact": "Title only: OAuth 2.0 Token Revocation. Read the RFC and replace this with the specific requirement relied on.",
+    "date_accessed": "2026-12-24",
+    "key_fact": "Standards Track. §2: implementations MUST support revoking refresh tokens; revoking access tokens is only a SHOULD.",
     "source_type": "rfc",
-    "verification": "title-only"
+    "verification": "fact-checked"
   },
   {
     "id": "ref-rfc-7515",
     "title": "RFC 7515: JSON Web Signature (JWS)",
     "url": "https://www.rfc-editor.org/rfc/rfc7515.html",
-    "date_accessed": "2026-12-15",
-    "key_fact": "Title only: JSON Web Signature (JWS). Read the RFC and replace this with the specific requirement relied on.",
+    "date_accessed": "2026-12-24",
+    "key_fact": "Standards Track. §4.1.1: the JWS \"alg\" header parameter MUST be present and MUST be understood and processed by implementations.",
     "source_type": "rfc",
-    "verification": "title-only"
+    "verification": "fact-checked"
   },
   {
     "id": "ref-rfc-7517",
     "title": "RFC 7517: JSON Web Key (JWK)",
     "url": "https://www.rfc-editor.org/rfc/rfc7517.html",
-    "date_accessed": "2026-12-15",
-    "key_fact": "Title only: JSON Web Key (JWK). Read the RFC and replace this with the specific requirement relied on.",
+    "date_accessed": "2026-12-24",
+    "key_fact": "Standards Track. §4.1: the \"kty\" (key type) member MUST be present in every JWK.",
     "source_type": "rfc",
-    "verification": "title-only"
+    "verification": "fact-checked"
   },
   {
     "id": "ref-rfc-7518",
     "title": "RFC 7518: JSON Web Algorithms (JWA)",
     "url": "https://www.rfc-editor.org/rfc/rfc7518.html",
-    "date_accessed": "2026-12-15",
-    "key_fact": "Title only: JSON Web Algorithms (JWA). Read the RFC and replace this with the specific requirement relied on.",
+    "date_accessed": "2026-12-24",
+    "key_fact": "Standards Track. §3.3: RSA keys used with RS256/RS384/RS512 MUST be 2048 bits or larger.",
     "source_type": "rfc",
-    "verification": "title-only"
+    "verification": "fact-checked"
   },
   {
     "id": "ref-rfc-7519",
     "title": "RFC 7519: JSON Web Token (JWT)",
     "url": "https://www.rfc-editor.org/rfc/rfc7519.html",
-    "date_accessed": "2026-12-15",
-    "key_fact": "Title only: JSON Web Token (JWT). Read the RFC and replace this with the specific requirement relied on.",
+    "date_accessed": "2026-12-24",
+    "key_fact": "Standards Track. §4.1.3: each principal meant to process a JWT MUST identify itself with a value in the \"aud\" claim. Updated by RFC 8725 (BCP 225).",
     "source_type": "rfc",
-    "verification": "title-only"
+    "verification": "fact-checked"
   },
   {
     "id": "ref-rfc-7521",
     "title": "RFC 7521: Assertion Framework for OAuth 2.0 Client Authentication and Authorization Grants",
     "url": "https://www.rfc-editor.org/rfc/rfc7521.html",
-    "date_accessed": "2026-12-15",
-    "key_fact": "Title only: Assertion Framework for OAuth 2.0 Client Authentication and Authorization Grants. Read the RFC and replace this with the specific requirement relied on.",
+    "date_accessed": "2026-12-24",
+    "key_fact": "Standards Track. §5.2: an assertion MUST contain an Audience that identifies the authorization server as its intended audience. Updated by RFC 10070.",
     "source_type": "rfc",
-    "verification": "title-only"
+    "verification": "fact-checked"
   },
   {
     "id": "ref-rfc-7523",
     "title": "RFC 7523: JSON Web Token (JWT) Profile for OAuth 2.0 Client Authentication and Authorization Grants",
     "url": "https://www.rfc-editor.org/rfc/rfc7523.html",
-    "date_accessed": "2026-12-15",
-    "key_fact": "Title only: JSON Web Token (JWT) Profile for OAuth 2.0 Client Authentication and Authorization Grants. Read the RFC and replace this with the specific requirement relied on.",
+    "date_accessed": "2026-12-24",
+    "key_fact": "Standards Track. §3 item 3: the authorization server MUST reject any JWT that does not name its own identity as the intended audience. Updated by RFC 10070, which tightens this to the issuer identifier as the sole audience.",
     "source_type": "rfc",
-    "verification": "title-only"
+    "verification": "fact-checked"
   },
   {
     "id": "ref-rfc-7591",
     "title": "RFC 7591: OAuth 2.0 Dynamic Client Registration Protocol",
     "url": "https://www.rfc-editor.org/rfc/rfc7591.html",
-    "date_accessed": "2026-12-15",
-    "key_fact": "Title only: OAuth 2.0 Dynamic Client Registration Protocol. Read the RFC and replace this with the specific requirement relied on.",
+    "date_accessed": "2026-12-24",
+    "key_fact": "Standards Track. §3: the client registration endpoint MUST be protected by TLS (see §5).",
     "source_type": "rfc",
-    "verification": "title-only"
+    "verification": "fact-checked"
   },
   {
     "id": "ref-rfc-7636",
     "title": "RFC 7636: Proof Key for Code Exchange by OAuth Public Clients",
     "url": "https://www.rfc-editor.org/rfc/rfc7636.html",
-    "date_accessed": "2026-12-15",
-    "key_fact": "Title only: Proof Key for Code Exchange by OAuth Public Clients. Read the RFC and replace this with the specific requirement relied on.",
+    "date_accessed": "2026-12-24",
+    "key_fact": "Standards Track. §4.2: a client able to use S256 MUST use it; S256 is mandatory to implement on the server. Plain is only for clients that cannot do S256.",
     "source_type": "rfc",
-    "verification": "title-only"
+    "verification": "fact-checked"
   },
   {
     "id": "ref-rfc-7662",
     "title": "RFC 7662: OAuth 2.0 Token Introspection",
     "url": "https://www.rfc-editor.org/rfc/rfc7662.html",
-    "date_accessed": "2026-12-15",
-    "key_fact": "Title only: OAuth 2.0 Token Introspection. Read the RFC and replace this with the specific requirement relied on.",
+    "date_accessed": "2026-12-24",
+    "key_fact": "Standards Track. §4: the authorization server MUST require protected resources to authenticate before they can call the introspection endpoint.",
     "source_type": "rfc",
-    "verification": "title-only"
+    "verification": "fact-checked"
   },
   {
     "id": "ref-rfc-7800",
     "title": "RFC 7800: Proof-of-Possession Key Semantics for JSON Web Tokens (JWTs)",
     "url": "https://www.rfc-editor.org/rfc/rfc7800.html",
-    "date_accessed": "2026-12-15",
-    "key_fact": "Title only: Proof-of-Possession Key Semantics for JSON Web Tokens (JWTs). Read the RFC and replace this with the specific requirement relied on.",
+    "date_accessed": "2026-12-24",
+    "key_fact": "Standards Track. §3.1: the \"cnf\" claim value MUST represent only a single proof-of-possession key.",
     "source_type": "rfc",
-    "verification": "title-only"
+    "verification": "fact-checked"
   },
   {
     "id": "ref-rfc-8252",
     "title": "RFC 8252: OAuth 2.0 for Native Apps",
     "url": "https://www.rfc-editor.org/rfc/rfc8252.html",
-    "date_accessed": "2026-12-15",
-    "key_fact": "Title only: OAuth 2.0 for Native Apps. Read the RFC and replace this with the specific requirement relied on.",
+    "date_accessed": "2026-12-24",
+    "key_fact": "Best Current Practice (BCP 212), updates RFC 6749. §8.12: native apps MUST NOT use embedded user-agents (web views) for authorization requests.",
     "source_type": "rfc",
-    "verification": "title-only"
+    "verification": "fact-checked"
   },
   {
     "id": "ref-rfc-8414",
     "title": "RFC 8414: OAuth 2.0 Authorization Server Metadata",
     "url": "https://www.rfc-editor.org/rfc/rfc8414.html",
-    "date_accessed": "2026-12-15",
-    "key_fact": "Title only: OAuth 2.0 Authorization Server Metadata. Read the RFC and replace this with the specific requirement relied on.",
+    "date_accessed": "2026-12-24",
+    "key_fact": "Standards Track. §3.3: the \"issuer\" in the metadata response MUST be identical to the authorization server's issuer identifier.",
     "source_type": "rfc",
-    "verification": "title-only"
+    "verification": "fact-checked"
   },
   {
     "id": "ref-rfc-8628",
     "title": "RFC 8628: OAuth 2.0 Device Authorization Grant",
     "url": "https://www.rfc-editor.org/rfc/rfc8628.html",
-    "date_accessed": "2026-12-15",
-    "key_fact": "Title only: OAuth 2.0 Device Authorization Grant. Read the RFC and replace this with the specific requirement relied on.",
+    "date_accessed": "2026-12-24",
+    "key_fact": "Standards Track. §3.5: on a slow_down error the client MUST increase its polling interval by 5 seconds for this and all later requests.",
     "source_type": "rfc",
-    "verification": "title-only"
+    "verification": "fact-checked"
   },
   {
     "id": "ref-rfc-8705",
     "title": "RFC 8705: OAuth 2.0 Mutual-TLS Client Authentication and Certificate-Bound Access Tokens",
     "url": "https://www.rfc-editor.org/rfc/rfc8705.html",
-    "date_accessed": "2026-12-15",
-    "key_fact": "Title only: OAuth 2.0 Mutual-TLS Client Authentication and Certificate-Bound Access Tokens. Read the RFC and replace this with the specific requirement relied on.",
+    "date_accessed": "2026-12-24",
+    "key_fact": "Standards Track. §3: a protected resource receiving a certificate-bound access token MUST verify that the mTLS client certificate matches the certificate bound to the token (x5t#S256 binding in §3.1).",
     "source_type": "rfc",
-    "verification": "title-only"
+    "verification": "fact-checked"
   },
   {
     "id": "ref-rfc-8707",
     "title": "RFC 8707: Resource Indicators for OAuth 2.0",
     "url": "https://www.rfc-editor.org/rfc/rfc8707.html",
-    "date_accessed": "2026-12-15",
-    "key_fact": "Title only: Resource Indicators for OAuth 2.0. Read the RFC and replace this with the specific requirement relied on.",
+    "date_accessed": "2026-12-24",
+    "key_fact": "Standards Track. §2: the \"resource\" parameter must be an absolute URI and MUST NOT include a fragment component.",
     "source_type": "rfc",
-    "verification": "title-only"
+    "verification": "fact-checked"
   },
   {
     "id": "ref-rfc-8725",
     "title": "RFC 8725: JSON Web Token Best Current Practices",
     "url": "https://www.rfc-editor.org/rfc/rfc8725.html",
-    "date_accessed": "2026-12-15",
-    "key_fact": "Title only: JSON Web Token Best Current Practices. Read the RFC and replace this with the specific requirement relied on.",
+    "date_accessed": "2026-12-24",
+    "key_fact": "Best Current Practice (BCP 225), updates RFC 7519. §3.8: if the issuer, subject or the pair are invalid, the application MUST reject the JWT.",
     "source_type": "rfc",
-    "verification": "title-only"
+    "verification": "fact-checked"
   },
   {
     "id": "ref-rfc-9068",
     "title": "RFC 9068: JSON Web Token (JWT) Profile for OAuth 2.0 Access Tokens",
     "url": "https://www.rfc-editor.org/rfc/rfc9068.html",
-    "date_accessed": "2026-12-15",
-    "key_fact": "Title only: JSON Web Token (JWT) Profile for OAuth 2.0 Access Tokens. Read the RFC and replace this with the specific requirement relied on.",
+    "date_accessed": "2026-12-24",
+    "key_fact": "Standards Track. §4: a resource server MUST verify the JWT \"typ\" header is \"at+jwt\" or \"application/at+jwt\" and reject other values.",
     "source_type": "rfc",
-    "verification": "title-only"
+    "verification": "fact-checked"
   },
   {
     "id": "ref-rfc-9126",
     "title": "RFC 9126: OAuth 2.0 Pushed Authorization Requests",
     "url": "https://www.rfc-editor.org/rfc/rfc9126.html",
-    "date_accessed": "2026-12-15",
-    "key_fact": "Title only: OAuth 2.0 Pushed Authorization Requests. Read the RFC and replace this with the specific requirement relied on.",
+    "date_accessed": "2026-12-24",
+    "key_fact": "Standards Track. §4: a client MUST use each PAR request_uri value only once.",
     "source_type": "rfc",
-    "verification": "title-only"
+    "verification": "fact-checked"
   },
   {
     "id": "ref-rfc-9207",
     "title": "RFC 9207: OAuth 2.0 Authorization Server Issuer Identification",
     "url": "https://www.rfc-editor.org/rfc/rfc9207.html",
-    "date_accessed": "2026-12-15",
-    "key_fact": "Title only: OAuth 2.0 Authorization Server Issuer Identification. Read the RFC and replace this with the specific requirement relied on.",
+    "date_accessed": "2026-12-24",
+    "key_fact": "Standards Track. §2.4: if the \"iss\" in an authorization response does not match the expected issuer, the client MUST reject the response and MUST NOT continue with the grant.",
     "source_type": "rfc",
-    "verification": "title-only"
+    "verification": "fact-checked"
   },
   {
     "id": "ref-rfc-9396",
     "title": "RFC 9396: OAuth 2.0 Rich Authorization Requests",
     "url": "https://www.rfc-editor.org/rfc/rfc9396.html",
-    "date_accessed": "2026-12-15",
-    "key_fact": "Title only: OAuth 2.0 Rich Authorization Requests. Read the RFC and replace this with the specific requirement relied on.",
+    "date_accessed": "2026-12-24",
+    "key_fact": "Standards Track. §2: every authorization_details object has a \"type\" field, which is REQUIRED.",
     "source_type": "rfc",
-    "verification": "title-only"
+    "verification": "fact-checked"
   },
   {
     "id": "ref-rfc-9449",
     "title": "RFC 9449: OAuth 2.0 Demonstrating Proof of Possession (DPoP)",
     "url": "https://www.rfc-editor.org/rfc/rfc9449.html",
-    "date_accessed": "2026-12-15",
-    "key_fact": "Title only: OAuth 2.0 Demonstrating Proof of Possession (DPoP). Read the RFC and replace this with the specific requirement relied on.",
+    "date_accessed": "2026-12-24",
+    "key_fact": "Standards Track. §4.3: to validate a DPoP proof the server MUST check, among other things, that \"htm\" matches the request method (item 8) and \"htu\" matches the request URI, ignoring query and fragment (item 9).",
     "source_type": "rfc",
-    "verification": "title-only"
+    "verification": "fact-checked"
   },
   {
     "id": "ref-rfc-9470",
     "title": "RFC 9470: OAuth 2.0 Step Up Authentication Challenge Protocol",
     "url": "https://www.rfc-editor.org/rfc/rfc9470.html",
-    "date_accessed": "2026-12-15",
-    "key_fact": "Title only: OAuth 2.0 Step Up Authentication Challenge Protocol. Read the RFC and replace this with the specific requirement relied on.",
+    "date_accessed": "2026-12-24",
+    "key_fact": "Standards Track. §3: a resource server asks for step-up with the error code insufficient_user_authentication, and can add acr_values (space-separated, in order of preference) and max_age to the WWW-Authenticate challenge.",
     "source_type": "rfc",
-    "verification": "title-only"
+    "verification": "fact-checked"
   },
   {
     "id": "ref-rfc-9700",
     "title": "RFC 9700: Best Current Practice for OAuth 2.0 Security",
     "url": "https://www.rfc-editor.org/rfc/rfc9700.html",
-    "date_accessed": "2026-12-15",
-    "key_fact": "Title only: Best Current Practice for OAuth 2.0 Security. Read the RFC and replace this with the specific requirement relied on.",
+    "date_accessed": "2026-12-24",
+    "key_fact": "Best Current Practice (BCP 240), updates RFCs 6749, 6750 and 6819. §2.4: the resource owner password credentials grant MUST NOT be used.",
     "source_type": "rfc",
-    "verification": "title-only"
+    "verification": "fact-checked"
   },
   {
     "id": "ref-rfc-9701",
     "title": "RFC 9701: JSON Web Token (JWT) Response for OAuth Token Introspection",
     "url": "https://www.rfc-editor.org/rfc/rfc9701.html",
-    "date_accessed": "2026-12-15",
-    "key_fact": "Title only: JSON Web Token (JWT) Response for OAuth Token Introspection. Read the RFC and replace this with the specific requirement relied on.",
+    "date_accessed": "2026-12-24",
+    "key_fact": "Standards Track. §5: a JWT introspection response uses the media type application/token-introspection+jwt; if it is both signed and encrypted it MUST be a Nested JWT.",
     "source_type": "rfc",
-    "verification": "title-only"
+    "verification": "fact-checked"
   },
   {
     "id": "ref-rfc-9728",
     "title": "RFC 9728: OAuth 2.0 Protected Resource Metadata",
     "url": "https://www.rfc-editor.org/rfc/rfc9728.html",
-    "date_accessed": "2026-12-15",
-    "key_fact": "Title only: OAuth 2.0 Protected Resource Metadata. Read the RFC and replace this with the specific requirement relied on.",
+    "date_accessed": "2026-12-24",
+    "key_fact": "Standards Track. §3.3: the \"resource\" value in protected resource metadata MUST be identical to the resource identifier used to build the metadata URL.",
     "source_type": "rfc",
-    "verification": "title-only"
+    "verification": "fact-checked"
   },
   {
     "id": "ref-rfc-10017",
     "title": "RFC 10017: OAuth 2.0 for Browser-Based Applications",
     "url": "https://www.rfc-editor.org/rfc/rfc10017.html",
-    "date_accessed": "2026-12-15",
-    "key_fact": "Title only: OAuth 2.0 for Browser-Based Applications. Read the RFC and replace this with the specific requirement relied on.",
+    "date_accessed": "2026-12-24",
+    "key_fact": "Best Current Practice (BCP 212), August 2026. §6.3.2.1: browser-based apps that are public clients MUST implement PKCE when obtaining an access token.",
     "source_type": "rfc",
-    "verification": "title-only"
+    "verification": "fact-checked"
   },
   {
     "id": "ref-rfc-10070",
     "title": "RFC 10070: Updates to OAuth 2.0 JSON Web Token (JWT) Client Authentication and Assertion-Based Authorization Grants",
     "url": "https://www.rfc-editor.org/rfc/rfc10070.html",
-    "date_accessed": "2026-12-15",
-    "key_fact": "Title only: Updates to OAuth 2.0 JSON Web Token (JWT) Client Authentication and Assertion-Based Authorization Grants. Read the RFC and replace this with the specific requirement relied on.",
+    "date_accessed": "2026-12-24",
+    "key_fact": "Standards Track, November 2026; updates RFCs 7521, 7522, 7523 and 9126. §4 item 2 (updating RFC 7523 §3): the authorization server MUST reject a JWT unless its issuer identifier is the sole audience value.",
     "source_type": "rfc",
-    "verification": "title-only"
+    "verification": "fact-checked"
   },
   {
     "id": "ref-draft-id-jag",
@@ -299,53 +299,52 @@
     "version": "03"
   },
   {
-    "id": "ref-draft-identity-chaining",
-    "title": "OAuth Identity and Authorization Chaining Across Domains",
-    "url": "https://datatracker.ietf.org/doc/draft-ietf-oauth-identity-chaining/",
-    "date_accessed": "2026-12-15",
-    "key_fact": "Title only: OAuth Identity and Authorization Chaining Across Domains. Working group draft, not an RFC. Read it and replace this with the specific requirement relied on.",
-    "source_type": "internet-draft",
-    "verification": "title-only",
-    "version": "17"
+    "id": "ref-rfc-10092",
+    "title": "RFC 10092: OAuth Identity and Authorization Chaining Across Domains",
+    "url": "https://www.rfc-editor.org/rfc/rfc10092.html",
+    "date_accessed": "2026-12-24",
+    "key_fact": "Standards Track, December 2026 (was draft-ietf-oauth-identity-chaining, version 17). Carries identity and authorization across trust domains with token exchange and a JWT authorization grant. §2.4.2: the authorization server in domain B MUST validate the grant as in RFC 7523 §3 and §3.1.",
+    "source_type": "rfc",
+    "verification": "fact-checked"
   },
   {
     "id": "ref-draft-spiffe-client-auth",
     "title": "OAuth SPIFFE Client Authentication",
     "url": "https://datatracker.ietf.org/doc/draft-ietf-oauth-spiffe-client-auth/",
-    "date_accessed": "2026-12-15",
-    "key_fact": "Title only: OAuth SPIFFE Client Authentication. Working group draft, not an RFC. Read it and replace this with the specific requirement relied on.",
+    "date_accessed": "2026-12-24",
+    "key_fact": "OAuth working group draft, not an RFC (version 03, 2 November 2026, expires 6 May 2027). Lets OAuth clients authenticate to an authorization server with SPIFFE SVIDs (JWT, WIT or X.509) instead of shared secrets.",
     "source_type": "internet-draft",
-    "verification": "title-only",
+    "verification": "fact-checked",
     "version": "03"
   },
   {
     "id": "ref-draft-oauth-2-1",
     "title": "The OAuth 2.1 Authorization Framework",
     "url": "https://datatracker.ietf.org/doc/draft-ietf-oauth-v2-1/",
-    "date_accessed": "2026-12-15",
-    "key_fact": "Title only: The OAuth 2.1 Authorization Framework. Working group draft, not an RFC. Read it and replace this with the specific requirement relied on.",
+    "date_accessed": "2026-12-24",
+    "key_fact": "OAuth working group draft, not an RFC (version 18, 11 December 2026, expires 14 June 2027). Consolidates OAuth 2.0 and its security and native-app guidance into one specification that would replace RFCs 6749 and 6750, dropping features considered insecure.",
     "source_type": "internet-draft",
-    "verification": "title-only",
+    "verification": "fact-checked",
     "version": "18"
   },
   {
     "id": "ref-draft-transaction-tokens",
     "title": "Transaction Tokens",
     "url": "https://datatracker.ietf.org/doc/draft-ietf-oauth-transaction-tokens/",
-    "date_accessed": "2026-12-15",
-    "key_fact": "Title only: Transaction Tokens. Working group draft, not an RFC. Read it and replace this with the specific requirement relied on.",
+    "date_accessed": "2026-12-24",
+    "key_fact": "OAuth working group draft, not an RFC (version 11, 30 July 2026, expires 31 January 2027; waiting for write-up). Defines short-lived signed JWTs carrying user and workload context between services inside one trust domain, issued by a Transaction Token Service.",
     "source_type": "internet-draft",
-    "verification": "title-only",
+    "verification": "fact-checked",
     "version": "11"
   },
   {
     "id": "ref-draft-attestation-client-auth",
     "title": "OAuth 2.0 Attestation-Based Client Authentication",
     "url": "https://datatracker.ietf.org/doc/draft-ietf-oauth-attestation-based-client-auth/",
-    "date_accessed": "2026-12-15",
-    "key_fact": "Title only: OAuth 2.0 Attestation-Based Client Authentication. Working group draft, not an RFC. Read it and replace this with the specific requirement relied on.",
+    "date_accessed": "2026-12-24",
+    "key_fact": "OAuth working group draft, not an RFC (version 12, 13 October 2026, expires 16 April 2027; waiting for write-up). Lets a client instance present a key-bound attestation from a client attester to authorization and resource servers.",
     "source_type": "internet-draft",
-    "verification": "title-only",
+    "verification": "fact-checked",
     "version": "12"
   },
   {
@@ -362,10 +361,11 @@
     "id": "ref-oidc-discovery",
     "title": "OpenID Connect Discovery 1.0",
     "url": "https://openid.net/specs/openid-connect-discovery-1_0.html",
-    "date_accessed": "2026-12-15",
-    "key_fact": "Title only: OpenID Connect Discovery 1.0. Read it and replace this with the specific requirement relied on.",
+    "date_accessed": "2026-12-24",
+    "key_fact": "Final specification, errata set 2 (15 December 2023). §4.3: the \"issuer\" in the provider configuration MUST be identical to the Issuer URL used as the prefix for retrieving it.",
     "source_type": "specification",
-    "verification": "title-only"
+    "verification": "fact-checked",
+    "version": "errata set 2"
   },
   {
     "id": "ref-mcp-authorization",
@@ -401,50 +401,50 @@
     "id": "ref-spiffe-id",
     "title": "The SPIFFE Identity and Verifiable Identity Document",
     "url": "https://github.com/spiffe/spiffe/blob/14c9d4ff5094a8a6bd1613136bba3d4e46a799f7/standards/SPIFFE-ID.md",
-    "date_accessed": "2026-12-15",
-    "key_fact": "Title only: The SPIFFE Identity and Verifiable Identity Document. Read it and replace this with the specific requirement relied on.",
+    "date_accessed": "2026-12-24",
+    "key_fact": "§2: a SPIFFE ID MUST use the spiffe scheme, include a non-empty trust domain, and MUST NOT include a query or fragment. §2.1: the trust domain host MUST be lowercase.",
     "source_type": "specification",
-    "verification": "title-only",
+    "verification": "fact-checked",
     "version": "2026-12-07 commit"
   },
   {
     "id": "ref-spiffe-workload-api",
     "title": "The SPIFFE Workload API",
     "url": "https://github.com/spiffe/spiffe/blob/14c9d4ff5094a8a6bd1613136bba3d4e46a799f7/standards/SPIFFE_Workload_API.md",
-    "date_accessed": "2026-12-15",
-    "key_fact": "Title only: The SPIFFE Workload API. Read it and replace this with the specific requirement relied on.",
+    "date_accessed": "2026-12-24",
+    "key_fact": "§1: the X.509-SVID and JWT-SVID profiles are mandatory and MUST be supported. §4.1: the Workload API does no direct client authentication; the Workload Endpoint identifies the caller out of band.",
     "source_type": "specification",
-    "verification": "title-only",
+    "verification": "fact-checked",
     "version": "2026-12-07 commit"
   },
   {
     "id": "ref-spiffe-trust-domain",
     "title": "The SPIFFE Trust Domain and Bundle",
     "url": "https://github.com/spiffe/spiffe/blob/14c9d4ff5094a8a6bd1613136bba3d4e46a799f7/standards/SPIFFE_Trust_Domain_and_Bundle.md",
-    "date_accessed": "2026-12-15",
-    "key_fact": "Title only: The SPIFFE Trust Domain and Bundle. Read it and replace this with the specific requirement relied on.",
+    "date_accessed": "2026-12-24",
+    "key_fact": "§4.1.3: the bundle \"keys\" parameter MUST be present. A bundle with no usable keys means workloads MUST treat all SVIDs from that trust domain as invalid.",
     "source_type": "specification",
-    "verification": "title-only",
+    "verification": "fact-checked",
     "version": "2026-12-07 commit"
   },
   {
     "id": "ref-spiffe-federation",
     "title": "SPIFFE Federation",
     "url": "https://github.com/spiffe/spiffe/blob/14c9d4ff5094a8a6bd1613136bba3d4e46a799f7/standards/SPIFFE_Federation.md",
-    "date_accessed": "2026-12-15",
-    "key_fact": "Title only: SPIFFE Federation. Read it and replace this with the specific requirement relied on.",
+    "date_accessed": "2026-12-24",
+    "key_fact": "§5: bundle endpoint clients MUST support both the https_web and https_spiffe profiles; servers MUST support at least one. §4.1: new keys MUST be published at the endpoint before they are used to issue SVIDs.",
     "source_type": "specification",
-    "verification": "title-only",
+    "verification": "fact-checked",
     "version": "2026-12-07 commit"
   },
   {
     "id": "ref-spiffe-x509-svid",
     "title": "The X.509 SPIFFE Verifiable Identity Document",
     "url": "https://github.com/spiffe/spiffe/blob/14c9d4ff5094a8a6bd1613136bba3d4e46a799f7/standards/X509-SVID.md",
-    "date_accessed": "2026-12-15",
-    "key_fact": "Title only: The X.509 SPIFFE Verifiable Identity Document. Read it and replace this with the specific requirement relied on.",
+    "date_accessed": "2026-12-24",
+    "key_fact": "§2: an X.509-SVID MUST contain exactly one URI SAN (one SPIFFE ID); validators MUST reject an SVID with more than one. §4.1: signing certificates set cA true, leaf certificates cA false.",
     "source_type": "specification",
-    "verification": "title-only",
+    "verification": "fact-checked",
     "version": "2026-12-07 commit"
   },
   {

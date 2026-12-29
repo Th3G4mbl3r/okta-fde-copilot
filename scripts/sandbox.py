@@ -378,6 +378,50 @@ def set_remote(customer, address):
         must(*git, "remote", "add", "origin", address)
 
 
+def anonymous_address(address):
+    """The https address anyone could use to read this repository, or None for local paths."""
+    ssh = re.match(r"^(?:ssh://)?(?:[A-Za-z0-9._-]+@)?([A-Za-z0-9.-]+)(?::\d+)?[:/](?!/)(.+?)/?$", address)
+    if address.startswith("https://"):
+        return address
+    if ssh and not address.startswith(("/", ".", "file:")):
+        return "https://%s/%s" % (ssh.group(1), ssh.group(2))
+    return None
+
+
+def publicly_readable(address):
+    """True if the repository can be read with no sign-in, False if not, None if unknown.
+
+    Customer repositories must stay private. Only the user makes one public, by hand."""
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_ASKPASS="true", SSH_ASKPASS="true", GIT_CONFIG_NOSYSTEM="1")
+    env.pop("GIT_SSH_COMMAND", None)
+    try:
+        # An empty credential.helper clears every helper, including the macOS keychain.
+        found = run("git", "-c", "credential.helper=", "-c", "credential.interactive=never", "-c", "http.extraHeader=",
+                    "ls-remote", "--heads", "--", address, env=env, timeout=20, stdin=subprocess.DEVNULL)
+    except subprocess.TimeoutExpired:
+        return None
+    if found.returncode == 0:
+        return True
+    text = found.stderr.lower()
+    if any(word in text for word in ("authentication", "could not read username", "not found", "403", "401", "terminal prompts disabled")):
+        return False
+    return None
+
+
+def check_private(customer, allow_public):
+    address = run(*store_git(customer), "remote", "get-url", "origin").stdout.strip()
+    anonymous = anonymous_address(address)
+    if not anonymous:
+        return
+    state = publicly_readable(anonymous)
+    if state and not allow_public:
+        raise Problem("nothing was pushed, because anyone can read %s without signing in.\n"
+                      "Customer repositories must be private. Make it private, then run this again.\n"
+                      "If you made it public on purpose, add --allow-public." % anonymous)
+    if state is None:
+        print("Could not check that %s is private. Check it yourself before sharing work." % anonymous)
+
+
 def has_remote(customer):
     return run(*store_git(customer), "remote", "get-url", "origin").returncode == 0
 
@@ -477,6 +521,7 @@ def backup(args):
     if state in ("behind", "apart"):
         raise Problem("nothing was pushed, because there is newer work online. Run:\n  scripts/sync-customer.sh customers/%s" % customer)
     count = scan_new_commits(store)
+    check_private(customer, args.allow_public)
     must(*git, "push", "origin", "refs/heads/*:refs/heads/*", capture_output=False)
     for line in must(*git, "for-each-ref", "--format=%(objectname) %(refname:lstrip=2)", "refs/heads").splitlines():
         commit, name = line.split(" ", 1)
@@ -766,6 +811,7 @@ def main(argv):
     backed = commands.add_parser("backup", prog="scripts/backup-customer.sh")
     backed.add_argument("customer", help="customers/<customer>")
     backed.add_argument("remote", nargs="?", help="private repository address, needed once")
+    backed.add_argument("--allow-public", action="store_true", help="push even though anyone can read the repository (only if you made it public yourself)")
     synced = commands.add_parser("sync", prog="scripts/sync-customer.sh")
     synced.add_argument("customer", help="customers/<customer>")
     synced.add_argument("--combine", action="store_true", help="if both sides changed, keep your work on a saved branch and take theirs as main")

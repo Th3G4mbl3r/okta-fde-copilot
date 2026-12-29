@@ -22,7 +22,7 @@ from pathlib import Path
 SOURCE = Path(__file__).resolve().parents[1]
 OKTA = "https://developer.okta.com/docs/concepts/xaa/"
 IDJAG = "https://datatracker.ietf.org/doc/draft-ietf-oauth-identity-assertion-authz-grant/"
-TITLE_ONLY = "https://www.rfc-editor.org/rfc/rfc9728.html"
+TITLE_ONLY = "https://www.rfc-editor.org/rfc/rfc9999.html"
 FAKE_TOKEN = "00" + "aB3" * 13 + "x"  # Built at runtime so this file passes the scan.
 MESSAGE = "docs(%s): test\n\nWhat changed:\n- x\n\nWhy:\n- y\n"
 
@@ -368,6 +368,8 @@ class Citations(Base):
 
     def test_bad_documents(self):
         good = "# G\n\nOkta issues the ID-JAG ([XAA](%s)).\n\n" % OKTA
+        refs = self.refs + [{"id": "ref-unread", "title": "Unread page", "url": TITLE_ONLY, "date_accessed": "2026-12-24",
+                             "key_fact": "Title only: not read yet.", "source_type": "specification", "verification": "title-only"}]
         cases = {"no citations": "# G\n\nhello\n", "uncited section": good + "## B\n\nOkta tokens never expire.\n",
                  "draft not labelled": good + "ID-JAG is [defined](%s).\n" % IDJAG, "title-only": good + "[PRM](%s)\n" % TITLE_ONLY,
                  "bare": good + "See https://blog.example.com/x\n", "autolink": good + "See <https://blog.example.com/x>\n",
@@ -375,7 +377,8 @@ class Citations(Base):
                  "unregistered": good + "[x](https://developer.okta.com/docs/other/)\n",
                  "lookalike": good + "[x](https://developer.okta.com.evil.example/)\n"}
         for name, text in cases.items():
-            self.assertEqual(self.audit(text)[0], 1, name)
+            self.assertEqual(self.audit(text, refs=refs)[0], 1, name)
+        self.assertIn("title-only", self.audit(cases["title-only"], refs=refs)[1])
         self.assertIn("WARN", self.audit(good + "Okta tokens never expire.\n")[1])
         self.assertEqual(self.audit(good + "Okta tokens never expire.\n", "--strict")[0], 1)
         self.assertEqual(self.audit(good + "Okta tokens may expire. [REQUIRES TENANT VERIFICATION]\n", "--strict")[0], 0)

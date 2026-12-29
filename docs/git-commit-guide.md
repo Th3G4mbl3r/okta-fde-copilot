@@ -22,8 +22,9 @@ git log --oneline
 | Also `fix(core): keep personal sandbox files out of the tests` | 3H |
 | Also `feat(core): connect the Second Brain to customer sessions` | 3I |
 | Also `feat(core): apply lessons from the fictional customer trial` | 3J |
+| Also `feat(core): add project updates, guide checks and brief scrubbing` | 3K |
 
-Each zip holds the full workspace, so later versions include earlier ones. Extracting them in order gives you one commit per version. **To skip the history,** extract only version 11, run step 2, then use the commands in 3K.
+Each zip holds the full workspace, so later versions include earlier ones. Extracting them in order gives you one commit per version. **To skip the history,** extract only version 12, run step 2, then use the commands in 3L.
 
 The Second Brain is a separate repository with its own commit. See section 8.
 
@@ -286,13 +287,35 @@ Then bring existing projects up to date, one customer at a time:
 ./scripts/update-project.sh customers/<customer>
 ```
 
-### 3K. Everything in one commit (only if you skipped 3A to 3J)
+### 3K. Version 12 (`okta-copilot-workspace-v12.zip`)
+
+```bash
+python3 -m unittest discover -s tests
+python3 scripts/verify_citations.py --registry-only templates/standards-catalog.json
+git add -- ARCHITECTURE_PLAN.md README.md docs scripts templates tests
+git diff --cached --stat
+git commit -F - <<'EOF'
+feat(core): fact-check the catalog and keep customer backups private
+
+What changed:
+- Read all 41 title-only catalog entries and recorded one requirement each
+- Replaced the identity-chaining draft with RFC 10092
+- Checked every catalog link and recorded the results
+- Refused backups to customer repositories that anyone can read
+
+Why:
+- Unread entries could not be cited
+- Customer repositories must stay private unless the user makes one public
+EOF
+```
+
+### 3L. Everything in one commit (only if you skipped 3A to 3K)
 
 ```bash
 git add -- .copilot-root .gitignore .claude ARCHITECTURE_PLAN.md CLAUDE.md README.md docs sandbox scripts templates tests
 git diff --cached --stat
 git commit -F - <<'EOF'
-feat(core): set up Okta AI SE Copilot workspace version 11
+feat(core): set up Okta AI SE Copilot workspace version 12
 
 What changed:
 - Added the core workspace: rules, templates, skills, scripts and hooks
@@ -346,6 +369,8 @@ Back up each customer to its **own** private repository. Give the address the fi
 ./scripts/backup-customer.sh customers/<customer> <private-customer-repository-address>
 ./scripts/backup-customer.sh customers/<customer>
 ```
+
+The script refuses to push if anyone can read the repository without signing in. Keep customer repositories private; make one public only by hand, and then add `--allow-public`.
 
 To bring in a colleague's work before you start:
 
