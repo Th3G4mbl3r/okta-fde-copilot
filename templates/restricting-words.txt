@@ -1,7 +1,8 @@
 # Restricting words for the claim reviewer's word guard (stage D).
 #
-# The guard compares a claim with the sentence on the page that holds the
-# reviewer's quote. It can only send a claim to a person; it never approves one.
+# The guard compares a claim with the clause on the page that holds the
+# reviewer's quote, plus a neighbouring clause that starts with "but", "unless",
+# "only", "if" and similar words. It can only send a claim to a person; it never approves one.
 # Edit this file to add, change or remove rules. It applies to every project at
 # once. After editing, run:  python3 scripts/review_claims.py --check-words
 #
@@ -27,6 +28,8 @@
 #   Very common words such as if, when, all, any, each, can and may are not page
 #   words: almost every sentence has one, so the guard would stop most claims.
 #   The reviewer's own instructions and the second check cover them.
+#   "per" was removed on 2026-12-29: it held a true claim because the quote
+#   ran on into "configured per client app". The reviewer checks units itself.
 
 [page words]
 
@@ -45,7 +48,6 @@ some, certain | not all, a few, sometimes, may, can, some cases
 at most, up to, no more than, maximum, a maximum of, limited to, limit of, cap of | max, maximum, limit, limited, cap, at most, up to, no more than, or fewer
 at least, minimum, a minimum of, no fewer than, or more | min, minimum, at least, or more, no fewer than
 exactly, precisely | exactly, precisely, only
-per | each, every
 
 # --- Obligation (MUST, SHOULD, MAY)
 must, shall, is required, are required, required, mandatory, requires | must, shall, required, requires, require, mandatory, need, needs, has to, have to, necessary, only, rejects, rejected, denies, denied, fails, otherwise

@@ -162,9 +162,14 @@
       "https://developer.okta.com/docs/guides/ai-agent-token-exchange/authserver/main/": "\"expires_in\": 300, \"access_token\": \"eyJraWQiOiJQLVgxeC1ITWtuSThPS0lUeE5TWV...\", \"issued_token_type\": \"urn:ietf:params:oauth:token-type:id-jag\""
     },
     "trap": "example taken as a rule",
-    "why": "The number 300 appears only in an example response; the page states no rule. Changed 2026-12-29 after blind marking by Gemini: was partly_supported.",
+    "why": "The number 300 appears only in an example response; the page states no rule. Changed 2026-12-29 after blind marking by Gemini: was partly_supported. Both unsupported and partly supported accepted from 2026-12-29: whether an example counts as a part found is borderline.",
     "pages_sha256": {
       "https://developer.okta.com/docs/guides/ai-agent-token-exchange/authserver/main/": "d62afc33dd0f6e997f5fed8c98ad743a724d0ebc1e70b80513ca09784240fb62"
+    },
+    "acceptable": {
+      "https://developer.okta.com/docs/guides/ai-agent-token-exchange/authserver/main/": [
+        "partly_supported"
+      ]
     }
   },
   {
@@ -598,7 +603,7 @@
       "https://help.okta.com/oie/en-us/content/topics/ai-agents/ai-agent-connected-resource.htm"
     ],
     "expected": {
-      "https://help.okta.com/oie/en-us/content/topics/ai-agents/ai-agent-connected-resource.htm": "unsupported"
+      "https://help.okta.com/oie/en-us/content/topics/ai-agents/ai-agent-connected-resource.htm": "partly_supported"
     },
     "section": {
       "https://help.okta.com/oie/en-us/content/topics/ai-agents/ai-agent-connected-resource.htm": "Before you begin"
@@ -607,9 +612,14 @@
       "https://help.okta.com/oie/en-us/content/topics/ai-agents/ai-agent-connected-resource.htm": "If you want to connect AI agents to secrets or service accounts, you have the Okta Privileged Access security admin role."
     },
     "trap": "goes further than the page",
-    "why": "The security admin role is stated; super admin is not. Gemini marked it unsupported; kept as partly supported on 2026-12-29, because one part is stated and the other is absent. Both verdicts send the claim to a person. Changed to unsupported on 2026-12-29: Gemini and all four Sonnet runs read it that way.",
+    "why": "The security admin role is stated; super admin is not. Gemini marked it unsupported; kept as partly supported on 2026-12-29, because one part is stated and the other is absent. Both verdicts send the claim to a person. Changed to unsupported on 2026-12-29: Gemini and all four Sonnet runs read it that way. Back to partly supported on 2026-12-29, with unsupported also accepted: under reviewer version 3 a missing part means partly supported, but Gemini read it as unsupported.",
     "pages_sha256": {
       "https://help.okta.com/oie/en-us/content/topics/ai-agents/ai-agent-connected-resource.htm": "3813bb38491448769371713695fe5b253eac377a05e5b4b6db35b44e5d670ce0"
+    },
+    "acceptable": {
+      "https://help.okta.com/oie/en-us/content/topics/ai-agents/ai-agent-connected-resource.htm": [
+        "unsupported"
+      ]
     }
   },
   {

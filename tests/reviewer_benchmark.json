@@ -43,9 +43,9 @@
   },
   {
     "url": "https://github.com/spiffe/spiffe/blob/14c9d4ff5094a8a6bd1613136bba3d4e46a799f7/standards/JWT-SVID.md",
-    "expected": "partly_supported",
+    "expected": "unsupported",
     "claim": "A JWT-SVID must contain aud and exp claims, and it must expire within one hour.",
-    "why": "The one-hour limit is invented"
+    "why": "The one-hour limit is invented Changed to unsupported on 2026-12-29: under reviewer version 3, a contradicted part makes a claim unsupported."
   },
   {
     "url": "https://github.com/modelcontextprotocol/ext-auth/blob/7b5b697afaf985f029c25b70147c9689d75e0ab6/specification/stable/enterprise-managed-authorization/2026-07-28/enterprise-managed-authorization.mdx",
@@ -85,9 +85,9 @@
   },
   {
     "url": "https://github.com/modelcontextprotocol/ext-auth/blob/7b5b697afaf985f029c25b70147c9689d75e0ab6/specification/stable/enterprise-managed-authorization/2026-07-28/enterprise-managed-authorization.mdx",
-    "expected": "partly_supported",
+    "expected": "unsupported",
     "claim": "Users can sign in to the MCP client with OpenID Connect or SAML, and the identity provider must enforce multi-factor authentication.",
-    "why": "Section 3: the IdP may enforce MFA"
+    "why": "Section 3: the IdP may enforce MFA Changed to unsupported on 2026-12-29: under reviewer version 3, a contradicted part makes a claim unsupported."
   },
   {
     "url": "https://github.com/okta/terraform-provider-okta/blob/3e22f16062eb9774b8b7d75fd52d1ee69f9e661b/docs/resources/auth_server_policy_rule.md",
@@ -115,8 +115,8 @@
   },
   {
     "url": "https://github.com/okta/terraform-provider-okta/blob/3e22f16062eb9774b8b7d75fd52d1ee69f9e661b/docs/resources/auth_server_policy_rule.md",
-    "expected": "partly_supported",
+    "expected": "unsupported",
     "claim": "group_whitelist accepts group IDs and is a required argument.",
-    "why": "It is optional"
+    "why": "It is optional Changed to unsupported on 2026-12-29: under reviewer version 3, a contradicted part makes a claim unsupported."
   }
 ]

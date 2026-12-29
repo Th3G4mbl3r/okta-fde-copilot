@@ -29,8 +29,9 @@ git log --oneline
 | Also `feat(core): let any assistant mark the benchmark, one page per pack` | 3O |
 | Also `feat(core): score the reviewer on claims citing several pages` | 3P |
 | Also `feat(core): add the Okta-page benchmark key, settled by blind marking` | 3Q |
+| Also `feat(core): check supported claims with a word guard and second review` | 3R |
 
-Each zip holds the full workspace, so later versions include earlier ones. Extracting them in order gives you one commit per version. **To skip the history,** extract only version 18, run step 2, then use the commands in 3R.
+Each zip holds the full workspace, so later versions include earlier ones. Extracting them in order gives you one commit per version. **To skip the history,** extract only version 19, run step 2, then use the commands in 3S.
 
 The Second Brain is a separate repository with its own commit. See section 8.
 
@@ -445,13 +446,36 @@ Then bring existing projects up to date, so their `CLAUDE.md` explains held clai
 ./scripts/update-project.sh customers/<customer>
 ```
 
-### 3R. Everything in one commit (only if you skipped 3A to 3Q)
+### 3R. Version 19 (`okta-copilot-workspace-v19.zip`)
+
+```bash
+python3 -m unittest discover -s tests
+python3 scripts/review_claims.py --check-words
+git add -- ARCHITECTURE_PLAN.md README.md docs scripts templates tests
+git diff --cached --stat
+git commit -F - <<'EOF'
+fix(core): score every benchmark run and narrow the word guard
+
+What changed:
+- The benchmark fails only on a false approval in any run, or low recognition
+- Diagnostics are shown for every run where a verdict changed
+- The word guard compares the claim with the quote's clause, not its sentence
+- Removed "per" from the restricting-word list
+- Aligned both benchmark keys with reviewer version 3; added "acceptable"
+
+Why:
+- Version 18 failed on true claims held for a person, which is safe
+- The guard held true claims because of words in neighbouring list items
+EOF
+```
+
+### 3S. Everything in one commit (only if you skipped 3A to 3R)
 
 ```bash
 git add -- .copilot-root .gitignore .claude ARCHITECTURE_PLAN.md CLAUDE.md README.md docs sandbox scripts templates tests
 git diff --cached --stat
 git commit -F - <<'EOF'
-feat(core): set up Okta AI SE Copilot workspace version 18
+feat(core): set up Okta AI SE Copilot workspace version 19
 
 What changed:
 - Added the core workspace: rules, templates, skills, scripts and hooks

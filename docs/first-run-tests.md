@@ -68,9 +68,9 @@ The first run makes 12 calls to Claude for the reviewer, one per page, plus up t
 
 To rerun only some claims, add `--only b16 b26 b31`. To try a stronger second check, add `--check-model opus`. Check the word list first with `python3 /workspace/scripts/review_claims.py --check-words`.
 
-**Pass:** it ends with `PASS`: no wrong claim approved, alone or combined; at least 12 of the 15 correct pairs recognised; and, with `--repeat 3`, no more than 2 verdicts that move in or out of `supported`.
+**Pass:** it ends with `PASS`: no wrong claim approved, alone or combined, in any run; and at least 12 of the 15 correct pairs recognised in every run. Each run has its own summary line. True claims held for a person are listed as extra work; they do not fail the run.
 
-**Compare with version 17 (2026-12-29):** 2 wrong approvals in the scored run (b16, b26, and b31 in another run), 7 changed verdicts, reviewer 30 of 38 exact.
+**Earlier results (2026-12-29):** version 17 approved b16 and b26 (and b31 in another run), reviewer 30 of 38 exact. Version 18 approved nothing false in any run, reviewer 35 of 38 exact, with b04, b25, b32 and b06 held for a person in some runs.
 
 **If a line says `STALE`,** Okta changed that page and the passage behind the answer has gone. That pair is left out. Tell Claude, so the key can be updated.
 

@@ -163,7 +163,7 @@ python3 <COPILOT_ROOT>/scripts/review_claims.py handoff-guide.md references.json
 This checks links, sources and missing citations. Then each claim passes three stages, using `claude -p` and your Claude plan:
 
 1. **Reviewer:** a separate agent splits the claim into parts and judges each against the cited page.
-2. **Word guard:** no AI. It compares the claim with the page's sentence, using the list in `templates/restricting-words.txt`. If the page says "only", "at a time", "must" and so on, and the claim drops it, the claim is held. It also holds a claim that says "always", "instantly" and so on when the page does not.
+2. **Word guard:** no AI. It compares the claim with the clause on the page that holds the quote, using the list in `templates/restricting-words.txt`. If the page says "only", "at a time", "must" and so on, and the claim drops it, the claim is held. It also holds a claim that says "always", "instantly" and so on when the page does not.
 3. **Second check:** a fresh agent looks again at every claim still supported, hunting for anything the first one missed.
 
 A claim stopped at stage 2 or 3 is marked `held` and goes to a person, like a partly supported one. Results, including which stage decided, are saved in `claim-review.json`. Use `--check-model opus` for a stronger second check.

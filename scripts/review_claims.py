@@ -549,7 +549,8 @@ def benchmark_items(path):
             out.append(item)
         else:
             out.append({"id": item.get("id", "v1-%02d" % number), "claim": item["claim"], "urls": [item["url"]],
-                        "expected": {item["url"]: item["expected"]}, "anchor": {}, "trap": item.get("trap", ""), "why": item.get("why", "")})
+                        "expected": {item["url"]: item["expected"]}, "anchor": {}, "trap": item.get("trap", ""), "why": item.get("why", ""),
+                        "acceptable": {item["url"]: item["acceptable"]} if item.get("acceptable") else {}})
     return out
 
 
@@ -594,78 +595,97 @@ def benchmark(model, use_api_key, trusted, path=None, repeat=1, only=None, check
             for key, item in ids.items():
                 got[item["id"], url] = rows[key]
         runs.append(got)
-    first = runs[0]
     pairs = [(item, url) for item in items for url in item["urls"] if (item["id"], url) not in stale]
-    exact, approved_wrongly, recognised, by_trap = 0, [], 0, {}
-    stopped = {"guard": [], "check": [], "nothing": []}
-    held_wrongly = []
+    total_supported = sum(item["expected"][url] == "supported" for item, url in pairs)
+    scores = [score(run, items, pairs) for run in runs]
+    first = runs[0]
     for item, url in pairs:
         want, row = item["expected"][url], first[item["id"], url]
-        said, final = row["reviewer_verdict"], row["verdict"]
-        exact += said == want
-        recognised += final == want == "supported"
-        if final == "supported" and want != "supported":
-            approved_wrongly.append((item["id"], url))
-        if said == "supported" and want != "supported":
-            stopped["nothing" if final == "supported" else row["stage"]].append(item["id"])
-        if said == "supported" and want == "supported" and final != "supported":
-            held_wrongly.append((item["id"], row["stage"]))
-        trap = by_trap.setdefault(item.get("trap") or "-", [0, 0])
-        trap[0] += said == want
-        trap[1] += 1
-        wrong = said != want or (final == "supported") != (want == "supported")
+        wrong = not scores[0]["right"][item["id"], url] or (row["verdict"] == "supported") != (want == "supported")
         print("%s %s want %-16s reviewer %-16s final %-16s %s\n      %s" % (
-            "DIFF" if wrong else "ok  ", item["id"], want, said, final, item["claim"], url))
-        if wrong or final != said:
+            "DIFF" if wrong else "ok  ", item["id"], want, row["reviewer_verdict"], row["verdict"], item["claim"], url))
+        if wrong or row["verdict"] != row["reviewer_verdict"]:
             describe(row)
-    combined_wrong = []
-    for item in items:
-        if len(item["urls"]) > 1 and all((item["id"], url) in first for url in item["urls"]):
-            want = combine(list(item["expected"].values()))
-            got = combine([first[item["id"], url]["verdict"] for url in item["urls"]])
-            if got != want:
-                combined_wrong.append((item["id"], want, got))
-            if got == "supported" and want != "supported":
-                approved_wrongly.append((item["id"], "combined"))
-    changes = sorted({key for run in runs[1:] for key, row in run.items() if row["verdict"] != first[key]["verdict"]})
-    risky = [key for key in changes if len({run[key]["verdict"] == "supported" for run in runs}) > 1]
-    total_supported = sum(item["expected"][url] == "supported" for item, url in pairs)
-    print("\nReviewer verdicts by trap type (stage A only):")
+    by_trap = {}
+    for item, url in pairs:
+        trap = by_trap.setdefault(item.get("trap") or "-", [0, 0])
+        trap[0] += scores[0]["right"][item["id"], url]
+        trap[1] += 1
+    print("\nReviewer verdicts by trap type (stage A only, first run):")
     for trap, (good, count) in sorted(by_trap.items()):
         print("  %-32s %d of %d" % (trap[:32], good, count))
-    print("\nWrong approvals by the reviewer, and what stopped them (first run):")
-    print("  word guard: %d %s" % (len(stopped["guard"]), " ".join(stopped["guard"])))
-    print("  second check: %d %s" % (len(stopped["check"]), " ".join(stopped["check"])))
-    print("  nothing, so approved: %d %s" % (len(stopped["nothing"]), " ".join(stopped["nothing"])))
-    print("Correct claims held for a person by mistake: %d %s" % (len(held_wrongly), " ".join("%s (%s)" % h for h in held_wrongly)))
     for name, url in sorted(stale):
         print("STALE %s: the passage behind the answer is no longer on %s. Left out of the score." % (name, url))
-    for name, want, got in combined_wrong:
-        print("COMBINED %s: want %s, got %s" % (name, want, got))
-    if repeat > 1:
-        print("\nFinal verdicts that changed across %d runs: %d, of which %d moved in or out of 'supported'" % (repeat, len(changes), len(risky)))
+    changes = sorted({key for run in runs[1:] for key, row in run.items() if row["verdict"] != first[key]["verdict"]})
+    if changes:
+        print("\nFinal verdicts that changed between runs: %d" % len(changes))
         for name, url in changes:
-            print("  %s %s %s: %s" % ("RISK" if (name, url) in risky else "flip", name, url,
-                                       ", ".join(run[name, url]["verdict"] if (name, url) in run else "-" for run in runs)))
-    print("\nModel %s, second check %s: reviewer %d of %d exact. Wrong claims approved: %d. Correct claims recognised: %d of %d. Stale: %d."
-          % (model, check_model, exact, len(pairs), len(approved_wrongly), recognised, total_supported, len(stale)))
-    passed = not approved_wrongly and recognised >= 0.8 * total_supported and len(risky) <= 2
+            print("  %s %s: %s" % (name, url, ", ".join(run[name, url]["verdict"] if (name, url) in run else "-" for run in runs)))
+            for number, run in enumerate(runs[1:], 2):
+                if (name, url) in run and run[name, url]["verdict"] != first[name, url]["verdict"]:
+                    print("    run %d:" % number)
+                    describe(run[name, url], indent="      ")
+    print()
+    passed = True
+    for number, result in enumerate(scores, 1):
+        stopped = result["stopped"]
+        print("Run %d: reviewer %d of %d exact. Wrong claims approved: %d %s. Correct claims recognised: %d of %d."
+              % (number, result["exact"], len(pairs), len(result["approved_wrongly"]),
+                 " ".join("%s" % a[0] for a in result["approved_wrongly"]), result["recognised"], total_supported))
+        print("  Reviewer's wrong approvals stopped by the word guard: %d %s; by the second check: %d %s; not stopped: %d %s"
+              % (len(stopped["guard"]), " ".join(stopped["guard"]), len(stopped["check"]), " ".join(stopped["check"]),
+                 len(stopped["nothing"]), " ".join(stopped["nothing"])))
+        print("  True claims held for a person (extra work, not a failure): %d %s"
+              % (len(result["held_wrongly"]), " ".join("%s (%s)" % h for h in result["held_wrongly"])))
+        for name, want, got in result["combined_wrong"]:
+            print("  COMBINED %s: want %s, got %s" % (name, want, got))
+        passed = passed and not result["approved_wrongly"] and result["recognised"] >= 0.8 * total_supported
+    print("\nModel %s, second check %s, %d run(s), stale %d." % (model, check_model, len(runs), len(stale)))
     print("PASS" if passed else "FAIL: do not rely on this model for the gate.")
     return 0 if passed else 1
 
 
-def describe(row):
+def score(run, items, pairs):
+    """Score one run. A pair is right if the reviewer gave the expected verdict or
+    one the key also accepts. Only final verdicts count for approvals."""
+    result = {"right": {}, "exact": 0, "approved_wrongly": [], "recognised": 0, "held_wrongly": [],
+              "stopped": {"guard": [], "check": [], "nothing": []}, "combined_wrong": []}
+    for item, url in pairs:
+        want, row = item["expected"][url], run[item["id"], url]
+        allowed = [want] + item.get("acceptable", {}).get(url, [])
+        said, final = row["reviewer_verdict"], row["verdict"]
+        result["right"][item["id"], url] = said in allowed
+        result["exact"] += said in allowed
+        result["recognised"] += final == want == "supported"
+        if final == "supported" and want != "supported":
+            result["approved_wrongly"].append((item["id"], url))
+        if said == "supported" and want != "supported":
+            result["stopped"]["nothing" if final == "supported" else row["stage"]].append(item["id"])
+        if want == "supported" and said == "supported" and final != "supported":
+            result["held_wrongly"].append((item["id"], row["stage"]))
+    for item in items:
+        if len(item["urls"]) > 1 and all((item["id"], url) in run for url in item["urls"]):
+            want = combine(list(item["expected"].values()))
+            got = combine([run[item["id"], url]["verdict"] for url in item["urls"]])
+            if got != want and not (want == "person" and got == "unsupported"):
+                result["combined_wrong"].append((item["id"], want, got))
+            if got == "supported" and want != "supported":
+                result["approved_wrongly"].append((item["id"], "combined"))
+    return result
+
+
+def describe(row, indent="      "):
     """Why the stages decided as they did, for the benchmark's DIFF lines."""
     if row.get("quote"):
-        print('      quote: "%s"' % row["quote"][:300])
-    print("      reason: %s" % row.get("reason", "")[:400])
+        print('%squote: "%s"' % (indent, row["quote"][:300]))
+    print("%sreason: %s" % (indent, row.get("reason", "")[:400]))
     unclear = ["%s (%s)" % (p["part"], p["status"]) for p in row.get("parts", []) if p.get("status") != "found"]
     if unclear:
-        print("      parts not found: %s" % "; ".join(unclear))
+        print("%sparts not found: %s" % (indent, "; ".join(unclear)))
     if row.get("guard"):
-        print("      word guard: %s" % "; ".join(row["guard"]))
+        print("%sword guard: %s" % (indent, "; ".join(row["guard"])))
     if row.get("check"):
-        print("      second check: %s. %s%s" % (row["check"]["decision"], row["check"]["reason"][:300],
+        print("%ssecond check: %s. %s%s" % (indent, row["check"]["decision"], row["check"]["reason"][:300],
               (" Differs: " + ", ".join(row["check"]["differences"])) if row["check"]["differences"] else ""))
 
 

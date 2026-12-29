@@ -45,6 +45,8 @@ Why this workspace is the way it is: what was asked, what was decided, which alt
 | 29 | "yeah you can proceed" | Key settled and added to `tests/`. Version 17 (D29) |
 | 30 | Benchmark results: two false claims approved, seven verdicts changing between runs | Claude diagnosed the pattern and proposed options A to D |
 | 31 | Build A and D, add C, and make the word list easy to change. Show the plan first; then write the word list; then build | Version 18 (D30) |
+| 32 | Version 18 results: Okta benchmark with `--repeat 3`, then the original benchmark | Claude found the pass bar counted the wrong thing and two guard misfires |
+| 33 | Remove `per`; build the proposed fixes ("yes you can proceed") | Version 19 (D31) |
 
 ---
 
@@ -343,6 +345,18 @@ Neither export records rejected alternatives beyond G1 and G4.
 - **Cost:** roughly one extra call per page with a supported claim.
 - **Not yet proven:** the real reviewer has not been run with these stages.
 
+### D31. Version 19: score every run, and narrow the word guard
+- **Date:** 2026-12-29
+- **Decided by:** User approved Claude's proposals.
+- **Version 18 results (container, 2026-12-29):** no false claim approved in any of 4 runs (3 Okta-page runs of 38 pairs, 1 original run of 20). The stricter reviewer fixed b16 and b31 itself; the word guard held b26, which the reviewer still approved. Reviewer exact matches rose from 30 to 35 of 38. The original benchmark passed.
+- **Why version 18 still said FAIL:** the pass bar counted any verdict that moved in or out of `supported` across runs. All three such moves (b04, b25, b32) were true claims held for a person, which costs time but is safe. That was Claude's design mistake. Also, wrong approvals were scored on the first run only, and diagnostics were shown for the first run only.
+- **New pass bar:** no false claim approved, alone or combined, in **any** run; at least 80% of true claims recognised in **every** run. True claims held by mistake are reported per run as extra work for a person. Changes between runs are listed, each with its own quote, reason, guard rule and check result.
+- **Word guard, clause instead of sentence:** it now compares the claim with the clause holding the quote, plus a neighbouring clause that starts with a word such as but, unless, only or if. Version 18 held v1-17 because a list of grant types in one sentence ended "`interaction_code` (*OIE only*)", which belonged to another item. Semicolons now end a sentence too. On the Okta anchors, it still holds no true pair and still stops 15 false or partly true pairs.
+- **`per` removed from the word list:** it held b06, because the reviewer's quote ran on into "configured per client app". The reviewer now catches wrong units itself.
+- **Keys aligned with reviewer version 3** (a contradicted part means unsupported; a missing part means partly supported): in the original key, v1-08, v1-15 and v1-20 changed from partly supported to unsupported, because each has a contradicted part. In the Okta key, b28 is back to partly supported, with unsupported also accepted, and b08 accepts both. The key format has a new `acceptable` field for such borderline pairs. These changes come from the rule, not from the pages.
+- **Side effect:** the original benchmark now has no partly supported claims. That does not weaken the safety test, which is about approvals.
+- **Not yet known:** which stage held b04, b25 and b32 in version 18's later runs. Version 19 shows it.
+
 ---
 
 ## 4. Findings that changed the design
@@ -405,6 +419,7 @@ Neither export records rejected alternatives beyond G1 and G4.
 - The private-repository check was tested against a public and a missing GitHub repository, and with local stand-ins. It has not been tried against a real private customer repository or a host other than GitHub.
 - ~~No customer project, real or fictional, has been taken through all the gates.~~ Superseded 2026-12-24: a fictional project passed every gate, without an Okta org.
 - Version 10 was tested here only, with 61 copilot tests and 22 Second Brain tests. Observation citations have not been used in a real project.
+- Version 19 was tested here with 86 copilot tests, with a stand-in `claude`.
 - Version 18 was tested here with 84 copilot tests, with a stand-in `claude`. The new stages have not run with the real reviewer.
 - Version 17 was tested here with 73 copilot tests. The settled key has not yet been run against the real reviewer.
 - Version 16 was tested here with 72 copilot tests. The new benchmark key has not been marked or run against the real reviewer.
@@ -430,7 +445,7 @@ Discussed during the work. Items built are struck through and kept. Roughly in o
 | :--- | :--- | :--- |
 | P3 | Search other official pages automatically for each key decision, not only by instruction | The trial's false "can't be linked" claim passed review |
 | ~~P4~~ | **Built in version 11.** Keep a person's acceptance when a page changes but the quoted passage is still there | Version 10 does this for supported verdicts only |
-| P5 | Extend the benchmark to Okta documentation pages and to claims with several sources | **In progress (D26 to D30).** First run failed (two false approvals). Version 18 adds three stages; waiting for the rerun |
+| P5 | Extend the benchmark to Okta documentation pages and to claims with several sources | **In progress (D26 to D31).** Version 18 had no false approvals in 4 runs. Version 19 fixes the pass bar and the guard; waiting for the rerun |
 | ~~P6~~ | **Built in version 11.** Check that the handoff guide matches the files in `poc/` | The reviewer checks pages, not the POC |
 
 **Catalog and links**

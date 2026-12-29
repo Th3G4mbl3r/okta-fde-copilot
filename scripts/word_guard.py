@@ -1,8 +1,8 @@
 """Restricting-word guard for the claim reviewer (stage D).
 
 The rules live in templates/restricting-words.txt, which the user edits. The
-guard compares a claim with the sentence on the page that holds the reviewer's
-quote. It can only hold a claim for a person; it never approves one.
+guard compares a claim with the clause on the page that holds the reviewer's
+quote (see sentence()). It can only hold a claim for a person; it never approves one.
 
   python3 scripts/review_claims.py --check-words    check the file and list its rules
 """
@@ -58,25 +58,50 @@ def has(text, word):
     return re.search(r"(?<![\w-])" + re.escape(word) + r"(?![\w-])", text) is not None
 
 
-def sentence(page, quote):
-    """The sentence or sentences on the page that hold the quote.
+# A comma ends the quote's clause unless the next clause starts with one of
+# these, because they carry a restriction across the comma ("…, but only one").
+CARRY = ("but", "unless", "except", "only", "if", "though", "although", "provided", "however", "yet",
+         "as long as", "so long as", "when", "whenever", "otherwise")
 
-    Line breaks and . ! ? end sentences. If the quote is not found, the quote
-    itself is used, so the guard still compares something."""
-    wanted = norm(quote)
-    if not wanted:
-        return ""
+
+def _sentences(page):
     parts = []
     for line in page.splitlines():
         if line.strip():
-            parts += [p for p in re.split(r"(?<=[.!?])\s+", norm(line)) if p]
-    text = " \x00 ".join(parts)
-    found = text.find(wanted)
-    if found < 0:
-        return wanted
-    start = text.rfind("\x00", 0, found)
-    end = text.find("\x00", found + len(wanted))
-    return text[start + 1 if start >= 0 else 0:end if end >= 0 else len(text)].replace("\x00", " ").strip()
+            parts += [p for p in re.split(r"(?<=[.!?;])\s+", norm(line)) if p]
+    return parts
+
+
+def _carries(segment):
+    return any(segment == word or segment.startswith(word + " ") for word in CARRY)
+
+
+def sentence(page, quote):
+    """The part of the page that the guard compares with the claim.
+
+    That is the clause holding the quote, plus any clause next to it that starts
+    with a word such as "but", "unless" or "only if". Line breaks and . ! ? ;
+    end a sentence; a comma ends a clause. If the quote is not on the page, the
+    quote itself is used, so the guard still compares something."""
+    wanted = norm(quote)
+    if not wanted:
+        return ""
+    for text in _sentences(page):
+        found = text.find(wanted)
+        if found < 0:
+            continue
+        segments, offset = [], 0
+        for piece in text.split(","):
+            segments.append((offset, offset + len(piece), piece.strip()))
+            offset += len(piece) + 1
+        inside = [n for n, (a, b, _t) in enumerate(segments) if a < found + len(wanted) and b > found]
+        first, last = inside[0], inside[-1]
+        while last + 1 < len(segments) and _carries(segments[last + 1][2]):
+            last += 1
+        while first > 0 and _carries(segments[first - 1][2]):
+            first -= 1
+        return ", ".join(t for _a, _b, t in segments[first:last + 1])
+    return wanted
 
 
 def check(rules, claim, page_sentence):

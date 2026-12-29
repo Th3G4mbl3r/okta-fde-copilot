@@ -697,6 +697,21 @@ print(json.dumps({"structured_output": {"results": [dict(result, id=i) for i in 
         self.assertEqual(self.review("--recheck")[0], 3)
         self.assertEqual(self.record()["reviews"][0]["verdict"], "partly_supported")
 
+    def test_every_run_is_scored(self):
+        a = "https://developer.okta.com/a"
+        items = [{"id": "b01", "urls": [a], "expected": {a: "unsupported"}, "acceptable": {a: ["partly_supported"]}},
+                 {"id": "b02", "urls": [a], "expected": {a: "supported"}}]
+        pairs = [(item, a) for item in items]
+        row = lambda said, final, stage="reviewer": {"reviewer_verdict": said, "verdict": final, "stage": stage}
+        good = self.module.score({("b01", a): row("partly_supported", "partly_supported"),
+                                  ("b02", a): row("supported", "held", "check")}, items, pairs)
+        self.assertEqual(good["exact"], 2, "an accepted alternative counts as right")
+        self.assertEqual(good["held_wrongly"], [("b02", "check")])
+        self.assertEqual(good["approved_wrongly"], [])
+        bad = self.module.score({("b01", a): row("supported", "supported"), ("b02", a): row("supported", "supported")}, items, pairs)
+        self.assertEqual(bad["approved_wrongly"], [("b01", a)])
+        self.assertEqual(bad["stopped"]["nothing"], ["b01"])
+
     def test_benchmark_only_and_stage_report(self):
         key = self.tmp / "key.json"
         page_url = "https://developer.okta.com/a"
@@ -709,7 +724,7 @@ print(json.dumps({"structured_output": {"results": [dict(result, id=i) for i in 
             self.assertEqual(self.module.benchmark("x", False, [], str(key), only=["b02"]), 0)
         text = out.getvalue()
         self.assertNotIn("b01", text)
-        self.assertIn("second check: 1 b02", text)
+        self.assertIn("by the second check: 1 b02", text)
         self.assertIn("Differs: Clients", text)
         with self.assertRaises(self.module.ReviewerError):
             self.module.benchmark("x", False, [], str(key), only=["b99"])
@@ -743,7 +758,7 @@ print(json.dumps({"structured_output": {"results": [dict(result, id=i) for i in 
     def test_benchmark_file(self):
         items = json.loads((self.root / "tests/reviewer_benchmark.json").read_text())
         self.assertEqual(len(items), 20)
-        self.assertTrue({"supported", "partly_supported", "unsupported"} == {i["expected"] for i in items})
+        self.assertTrue({"supported", "unsupported"} <= {i["expected"] for i in items})
         self.plan()  # Approving everything must fail the benchmark.
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(self.module.benchmark("x", False, []), 1)
@@ -764,8 +779,9 @@ print(json.dumps({"structured_output": {"results": [dict(result, id=i) for i in 
             self.assertEqual(self.module.benchmark("x", False, [], str(key), repeat=2), 0)
         text = out.getvalue()
         self.assertIn("STALE b03", text)
-        self.assertIn("reviewer 3 of 3 exact", text)
-        self.assertIn("Final verdicts that changed across 2 runs: 0", text)
+        self.assertIn("Run 1: reviewer 3 of 3 exact", text)
+        self.assertIn("Run 2: reviewer 3 of 3 exact", text)
+        self.assertNotIn("changed between runs", text)
         self.assertEqual(self.calls(), 4)  # two pages, twice
         self.assertEqual(len((self.bin / "checks").read_text()), 4)  # and a second check for each
         # Approving a claim that should go to a person fails, even when combined.
@@ -806,6 +822,16 @@ class WordGuard(unittest.TestCase):
         page = "Heading\nFirst sentence here. You can only activate one method at a time. Next one.\nOther line"
         self.assertEqual(self.guard.sentence(page, "activate one method"), "you can only activate one method at a time.")
         self.assertEqual(self.guard.sentence(page, "not on the page"), "not on the page")
+
+    def test_clause_keeps_carried_restrictions_and_drops_list_neighbours(self):
+        listing = "- `grant_type_whitelist` Accepted values, `password`, `token-exchange` (*Early Access Property*),`device_code` (*Early Access Property*), `interaction_code` (*OIE only*)."
+        clause = self.guard.sentence(listing, "`token-exchange` (*Early Access Property*)")
+        self.assertNotIn("only", clause)
+        self.assertEqual(self.guard.check(self.rules, "token-exchange is accepted and marked Early Access.", clause), [])
+        staged = "You can stage multiple client registration methods, but you can only activate one method at a time."
+        self.assertIn("only activate", self.guard.sentence(staged, "You can stage multiple client registration methods"))
+        unless = "Unless the client is public, the server rejects the request; other text."
+        self.assertEqual(self.guard.sentence(unless, "the server rejects the request"), "unless the client is public, the server rejects the request;")
 
     def test_cases_from_the_benchmark(self):
         check = lambda claim, page: self.guard.check(self.rules, claim, page)
