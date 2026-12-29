@@ -35,22 +35,26 @@ Why this workspace is the way it is: what was asked, what was decided, which alt
 | 19 | "proceed to build please" | Version 10 |
 | 20 | Asked what "catalog" means, then asked for P9, P4, P13, P10, P6, P16 and P17. P3, P5, P7, P8 and P11 are under review by the user | Version 11 |
 | 21 | Remove P15 ("I will backup manually"). Build P7 and P8. A cost-benefit analysis for P3. Customer repositories stay in Git as private repositories, "not made public unless I do it manually" (P12). Explain P5. Would a Markdown export of the Gemini conversation be enough for P18? | Version 12 (D24). P3, P5 and P18 answered in chat |
+| 22 | "what is next?" | Claude listed the remaining items |
+| 23 | The Agent Gateway page still describes Agent Gateway. Two exports of the earlier conversations, and the reasons for G2, G3, G5, G6 and G7. Asked whether G2 is a problem and what the G4 query meant | Section 2 filled in, P18 and O4 closed, version 13 (D25) |
 
 ---
 
 ## 2. Decisions inherited from Gemini
 
-Only the reasons written in Gemini's plan are known. **Where a column says "not recorded", nobody has guessed.** The user can fill these in from the Gemini conversation.
+The "Reason in Gemini's plan" column is what Gemini's `ARCHITECTURE_PLAN.md` said, kept as first recorded. On 2026-12-29 the user supplied two exports of the earlier conversations: Part 1 (Google Search AI Mode) and Part 2 (the Gemini app). Both summarise each turn rather than quoting it. The user then gave the missing reasons directly. Those are in the last column.
 
-| ID | Decision | Recorded reason | Alternatives recorded | Status |
-| :--- | :--- | :--- | :--- | :--- |
-| G1 | Use Claude Code CLI and Claude Desktop | They already handle planning, context and files, while Okta enforces authorization externally | Building a custom agent harness (rejected) | Active |
-| G2 | IDEs are for manual coding and review only | Not recorded | Not recorded | Active |
-| G3 | No hardcoded root path; flexible project nesting | Keep folder names and hierarchy flexible | A fixed `customer/project` depth (rejected) | Narrowed by D3 |
-| G4 | Separate skill files loaded through a router | Stop one stack's syntax leaking into another | One large prompt (rejected) | Active |
-| G5 | Every claim cites a registered page that returns HTTP 200, from Okta or an IETF RFC | Guarantee reachable official sources | Not recorded | Superseded in part by D4, D5 and D9 |
-| G6 | One Git repository for everything, with every change committed | Complete audit trail | Not recorded | Single repository superseded by D3; committing every change is still active |
-| G7 | Customer work stays separate from the Second Brain; only sanitised lessons are exported | Not recorded | Not recorded | Superseded in part by D18 and D19 |
+| ID | Decision | Reason in Gemini's plan | Alternatives recorded | Reason from the user or the exports (2026-12-29) | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| G1 | Use Claude Code CLI and Claude Desktop | They already handle planning, context and files, while Okta enforces authorization externally | Building a custom agent harness (rejected) | Part 1, Turn 1 was the very first question: whether a custom harness is needed or ready-made ones exist. The answer: use a ready-made harness for the agent loop, file edits and tool calls, and customise only guardrails, routing and tool definitions | Active |
+| G2 | IDEs are for manual coding and review only | Not recorded | Not recorded | The user's working preference (Part 1, Turn 4). In the user's words, IDEs are "mostly for manual work only". The plan's "strictly" was stronger than the user's intent | Active, as a preference. See the IDE note in the README |
+| G3 | No hardcoded root path; flexible project nesting | Keep folder names and hierarchy flexible | A fixed `customer/project` depth (rejected) | The user may work on different machines or in different environments, so the home folder location must be flexible (Part 2, Turn 3) | Narrowed by D3 |
+| G4 | Separate skill files loaded through a router | Stop one stack's syntax leaking into another | One large prompt (rejected) | Context efficiency: load only the skill the project needs. The plan states both: "Context Efficiency" is its heading, and syntax isolation is its rationale. **Correction:** on 2026-12-29 Claude said the exports gave a different reason. Both reasons were in the plan; this log had recorded only one | Active |
+| G5 | Every claim cites a registered page that returns HTTP 200, from Okta or an IETF RFC | Guarantee reachable official sources | Not recorded | The documents go to someone else, who may want to see where each decision came from (Part 1, Turn 3) | Superseded in part by D4, D5 and D9 |
+| G6 | One Git repository for everything, with every change committed | Complete audit trail | Not recorded | Clear tracking: every change known, traceable and accountable (Part 2, Turn 4) | Single repository superseded by D3; committing every change is still active |
+| G7 | Customer work stays separate from the Second Brain; only sanitised lessons are exported | Not recorded | Not recorded | The Second Brain is a standalone initiative that will evolve outside this project and can have uses unrelated to it | Superseded in part by D18 and D19, which let customer sessions read it but keep it a separate repository |
+
+Neither export records rejected alternatives beyond G1 and G4.
 
 ---
 
@@ -267,6 +271,13 @@ Only the reasons written in Gemini's plan are known. **Where a column says "not 
 - **P15 removed:** the user backs up `~/.second-brain/private-names.txt` by hand.
 - **Alternatives considered for P12:** a GitHub API call (needs a token, and works only on GitHub), or a warning instead of a refusal (rejected: a public customer repository is a leak that cannot be undone).
 
+### D25. Version 13: Gemini's reasons recorded
+- **Date:** 2026-12-29
+- **Decided by:** User supplied the reasons and the exports.
+- **What:** Section 2 now has a reason for every inherited decision. Gemini's original wording is kept beside the new reasons.
+- **G2 follow-up:** using an IDE for most manual work is fine. The one risk is already in D13: opening a customer folder in an IDE on the Mac can run that folder's settings and Git integration outside the container. The README now says so where customers are set up.
+- **Agent Gateway page:** the user opened `developer.okta.com/docs/concepts/agent-gateway/` in a browser on 2026-12-29 and it still describes Agent Gateway. All 69 catalog links are now checked.
+
 ---
 
 ## 4. Findings that changed the design
@@ -290,7 +301,7 @@ Only the reasons written in Gemini's plan are known. **Where a column says "not 
 | Trial: accepted claims were recorded as decided by `agent` | `claim-review.json` | D22 |
 | Trial: the Second Brain session stopped on an unlisted name and on a paragraph describing the customer, without repeating either | Trial | Brief warning in `brain.py` |
 | Trial: both published lessons were general, cited public sources and contained nothing identifying | Read in full, 2026-12-24 | No change needed |
-| Link check, 2026-12-24: 68 of 69 catalog links open the expected page. `developer.okta.com/docs/concepts/agent-gateway/` could not be checked, because the site blocks Claude's web reader there; it is not known to be broken. The two MCP pages were read from a copy dated 2026-10-27 | Claude's web reader, and `verify_citations.py --links` for GitHub | Recorded. The Agent Gateway page needs checking in a browser |
+| Link check, 2026-12-24: 68 of 69 catalog links open the expected page. `developer.okta.com/docs/concepts/agent-gateway/` could not be checked, because the site blocks Claude's web reader there; it is not known to be broken. The two MCP pages were read from a copy dated 2026-10-27 | Claude's web reader, and `verify_citations.py --links` for GitHub | Recorded. ~~The Agent Gateway page needs checking in a browser~~ Checked by the user in a browser, 2026-12-29: correct page (D25) |
 | The identity-chaining draft is now RFC 10092. RFC 10070 (November 2026) updates RFC 7523: the authorization server must reject a JWT unless its own issuer identifier is the only audience value | rfc-editor.org, read 2026-12-24 | Catalog updated. Relevant to ID-JAG designs, which build on RFC 7523 |
 | The MCP authorization pages (2026-07-28) still refer to OAuth 2.1 draft 13 and the client ID metadata draft 00. The current versions are 18 and 03 | The MCP pages and Datatracker, 2026-12-24 | Noted. Cite the draft version a claim relies on |
 | The reviewer (Sonnet) scored 19 of 20, approved no wrong claims and recognised all 8 correct ones. It called one half-true claim "unsupported" instead of "partly supported" | Benchmark in the container on the user's Mac, 2026-12-16 | Sonnet stays the default. The prompt was not tuned to fit the one difference |
@@ -305,7 +316,7 @@ Only the reasons written in Gemini's plan are known. **Where a column says "not 
 | O2 | Second Brain format | **Resolved by D18 and D19** |
 | O3 | Where customer repositories are backed up | **Resolved by D24:** each in its own private Git repository; only the user makes one public |
 | O5 | Okta sign-in in the container | Untested with a real org, because the user has none available. Okta offers a free Integrator plan |
-| O4 | Reasons missing from Gemini's decisions | Only the user can supply these, from the Gemini conversation |
+| O4 | Reasons missing from Gemini's decisions | **Resolved by D25** |
 
 ---
 
@@ -321,7 +332,7 @@ Only the reasons written in Gemini's plan are known. **Where a column says "not 
 - Memory and disk figures are estimates.
 - The hooks have been tested with simulated events, not in a live Claude Code session.
 - The reviewer's command was tested with the real CLI against a stand-in server. That was replaced by the benchmark result in section 4.
-- ~~Catalog links outside GitHub have not been checked by the script.~~ Superseded 2026-12-24: all were opened by hand with Claude's web reader (D24). One could not be read. There is still no script that checks them, because only GitHub can be reached from the shells.
+- ~~Catalog links outside GitHub have not been checked by the script.~~ Superseded 2026-12-24: all were opened by hand with Claude's web reader (D24). One could not be read; the user checked it in a browser on 2026-12-29. There is still no script that checks them, because only GitHub can be reached from the shells.
 - ~~41 of the 69 catalog entries are `title-only`.~~ Superseded 2026-12-24: all have been read (D24).
 - The private-repository check was tested against a public and a missing GitHub repository, and with local stand-ins. It has not been tried against a real private customer repository or a host other than GitHub.
 - ~~No customer project, real or fictional, has been taken through all the gates.~~ Superseded 2026-12-24: a fictional project passed every gate, without an Okta org.
@@ -379,7 +390,7 @@ Discussed during the work. Items built are struck through and kept. Roughly in o
 
 | # | Improvement | Why |
 | :--- | :--- | :--- |
-| P18 | Fill in the reasons missing from Gemini's decisions (O4) | Only the user has them |
+| ~~P18~~ | **Done in version 13.** Fill in the reasons missing from Gemini's decisions (O4) | Section 2 |
 
 ---
 

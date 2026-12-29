@@ -84,6 +84,7 @@ It shows each labelled password, key or token, and replaces them with `<REMOVED>
 
 - **Do not start `claude` directly in a customer folder.** That bypasses the container.
 - **Do not run Git or project scripts in a customer folder from your Mac.** The container can write there, so a planted setting or script would run with your access. Use `--shell` for Git, and `backup-customer.sh` to push.
+- **IDEs are fine for reading and editing, with care.** Opening a customer folder in VS Code or JetBrains can run that folder's settings, tasks and Git integration on your Mac. Keep the IDE's restricted or untrusted mode on for customer folders, and commit from the container with `--shell`.
 - **Approved sites are not risk-free.** Claude can still send what it reads to any approved site, including in web searches.
 
 ### Back up a customer

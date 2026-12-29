@@ -23,8 +23,9 @@ git log --oneline
 | Also `feat(core): connect the Second Brain to customer sessions` | 3I |
 | Also `feat(core): apply lessons from the fictional customer trial` | 3J |
 | Also `feat(core): add project updates, guide checks and brief scrubbing` | 3K |
+| Also `feat(core): fact-check the catalog and keep customer backups private` | 3L |
 
-Each zip holds the full workspace, so later versions include earlier ones. Extracting them in order gives you one commit per version. **To skip the history,** extract only version 12, run step 2, then use the commands in 3L.
+Each zip holds the full workspace, so later versions include earlier ones. Extracting them in order gives you one commit per version. **To skip the history,** extract only version 13, run step 2, then use the commands in 3M.
 
 The Second Brain is a separate repository with its own commit. See section 8.
 
@@ -309,13 +310,32 @@ Why:
 EOF
 ```
 
-### 3L. Everything in one commit (only if you skipped 3A to 3K)
+### 3L. Version 13 (`okta-copilot-workspace-v13.zip`)
+
+```bash
+git add -- ARCHITECTURE_PLAN.md README.md docs
+git diff --cached --stat
+git commit -F - <<'EOF'
+docs(core): record the reasons behind Gemini's decisions
+
+What changed:
+- Added the user's reasons for G2, G3, G5, G6 and G7, and the exports' reason for G1
+- Corrected G4: Gemini's plan gave both context efficiency and syntax isolation
+- Recorded the browser check of the Agent Gateway page
+- Added a README note on opening customer folders in an IDE
+
+Why:
+- Every inherited decision now has a recorded reason (closes O4 and P18)
+EOF
+```
+
+### 3M. Everything in one commit (only if you skipped 3A to 3L)
 
 ```bash
 git add -- .copilot-root .gitignore .claude ARCHITECTURE_PLAN.md CLAUDE.md README.md docs sandbox scripts templates tests
 git diff --cached --stat
 git commit -F - <<'EOF'
-feat(core): set up Okta AI SE Copilot workspace version 12
+feat(core): set up Okta AI SE Copilot workspace version 13
 
 What changed:
 - Added the core workspace: rules, templates, skills, scripts and hooks
