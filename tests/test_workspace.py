@@ -664,6 +664,112 @@ print(json.dumps({"structured_output": {"results": [dict(plan["result"], id=i) f
             self.assertEqual(self.module.benchmark("x", False, []), 1)
 
 
+class BenchmarkMarking(Base):
+    """Option C of P5: a second agent marks the benchmark without seeing the key."""
+    U1, U2 = "https://developer.okta.com/docs/concepts/xaa/", "https://help.okta.com/oie/en-us/content/topics/x.htm"
+
+    def setUp(self):
+        super().setUp()
+        self.key = self.tmp / "key.json"
+        self.key.write_text(json.dumps([
+            {"id": "b02", "claim": "Two-page claim.", "urls": [self.U1, self.U2],
+             "expected": {self.U1: "partly_supported", self.U2: "partly_supported"},
+             "trap": "needs both pages", "why": "secret reason", "anchor": {self.U1: "secret anchor"}},
+            {"id": "b01", "claim": "One-page claim.", "urls": [self.U1], "expected": {self.U1: "supported"},
+             "trap": "MUST vs SHOULD", "why": "secret reason"}]))
+
+    def tool(self, *args):
+        return self.run_("python3", self.root / "scripts/benchmark_marking.py", *args)
+
+    def marks(self, verdicts, notes=()):
+        rows = [{"id": n, "url": u, "verdict": v, "confidence": "high", "section": "", "reason": "r",
+                 "quote": "one two three four five six" if v != "unsupported" else ""} for (n, u), v in verdicts.items()]
+        path = self.tmp / "marks.json"
+        path.write_text(json.dumps({"marker": {}, "pages": [], "marks": rows, "claim_notes": list(notes)}))
+        return path
+
+    def test_blind_file_hides_the_answers(self):
+        out = self.tmp / "blind.json"
+        self.ok(self.tool("blind", self.key, out))
+        text = out.read_text()
+        for secret in ("expected", "partly_supported", "secret", "MUST vs SHOULD", "trap", "anchor"):
+            self.assertNotIn(secret, text)
+        self.assertEqual([c["id"] for c in json.loads(text)], ["b01", "b02"])
+        self.assertNotEqual(self.tool("blind", self.key, out).returncode, 0)
+
+    def test_compare(self):
+        agree = {("b01", self.U1): "supported", ("b02", self.U1): "partly_supported", ("b02", self.U2): "partly_supported"}
+        self.assertIn("Agreement: 3 of 3", self.ok(self.tool("compare", self.key, self.marks(agree))))
+        differ = {**agree, ("b02", self.U2): "supported"}
+        result = self.tool("compare", self.key, self.marks(differ))
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("DIFF b02", result.stdout)
+        noted = self.tool("compare", self.key, self.marks(agree, [{"id": "b01", "note": "two readings"}]))
+        self.assertIn("NOTE b01", noted.stdout)
+        missing = dict(agree)
+        del missing["b02", self.U2]
+        self.assertEqual(self.tool("compare", self.key, self.marks(missing)).returncode, 2)
+
+    def saved_pages(self):
+        folder = self.tmp / "pages"
+        folder.mkdir()
+        index = []
+        for number, (url, text) in enumerate([(self.U1, "Alpha beta gamma delta epsilon zeta.\nEta theta."),
+                                              (self.U2, "One two three four five six seven.")], 1):
+            (folder / ("page-%02d.txt" % number)).write_text(text)
+            index.append({"file": "page-%02d.txt" % number, "url": url, "characters": len(text), "sha256": "x"})
+        (folder / "index.json").write_text(json.dumps(index))
+        return folder
+
+    def test_packs_hold_one_page_each_and_no_answers(self):
+        folder, blind, packs = self.saved_pages(), self.tmp / "blind.json", self.tmp / "packs"
+        self.ok(self.tool("blind", self.key, blind))
+        self.ok(self.tool("pack", blind, folder, packs))
+        first, second = (packs / "pack-01.md").read_text(), (packs / "pack-02.md").read_text()
+        self.assertIn("## Part B", first)
+        self.assertNotIn("## Part A", first)
+        self.assertIn("Alpha beta", first)
+        self.assertNotIn("One two three", first)
+        self.assertIn('"b01"', first)
+        self.assertNotIn('"b01"', second)
+        self.assertNotIn(self.U2, first.split("## The claims in this pack")[1])
+        for secret in ('"expected":', "secret", "MUST vs SHOULD", '"trap"'):
+            self.assertNotIn(secret, first + second)
+        self.assertNotEqual(self.tool("pack", self.key, folder, self.tmp / "other").returncode, 0)
+
+    def test_marks_from_packs_are_merged_and_quotes_checked(self):
+        folder = self.saved_pages()
+        one = {"marks": [{"id": "b01", "url": self.U1, "verdict": "supported", "confidence": "high", "quote": "Alpha beta  gamma\ndelta epsilon"},
+                         {"id": "b02", "url": self.U1, "verdict": "partly_supported", "confidence": "high", "quote": "made up words not here"}]}
+        two = {"marks": [{"id": "b02", "url": self.U2, "verdict": "partly_supported", "confidence": "low", "quote": "two three four five six"}]}
+        paths = []
+        for n, part in enumerate((one, two), 1):
+            paths.append(self.tmp / ("marks-%02d.json" % n))
+            paths[-1].write_text(json.dumps(part))
+        result = self.tool("compare", self.key, *paths, "--pages", folder / "index.json")
+        self.assertIn("Agreement: 3 of 3", result.stdout)
+        self.assertIn("QUOTE b02", result.stdout)
+        self.assertNotIn("QUOTE b01", result.stdout)
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(self.tool("compare", self.key, paths[0], paths[0]).returncode, 2)
+
+    def test_candidate_pages_are_trusted(self):
+        spec = importlib.util.spec_from_file_location("check_pages_t", self.root / "scripts/check_pages.py")
+        sys.dont_write_bytecode = True
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        trusted = json.loads(module.rc.vc.TRUSTED.read_text(encoding="utf-8"))["sources"]
+        urls = module.read_candidates(module.CANDIDATES)
+        self.assertGreaterEqual(len(urls), 6)
+        for url in urls:
+            self.assertTrue(module.rc.vc.is_trusted(url, trusted), url)
+        existing = self.tmp / "exists"
+        existing.mkdir()
+        result = self.run_("python3", self.root / "scripts/check_pages.py", "--save", existing, self.U1)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("already exists", result.stderr)
+
+
 class Documents(Base):
     def test_commit_messages_in_the_guide_are_accepted(self):
         guide = (SOURCE / "docs/git-commit-guide.md").read_text(encoding="utf-8")

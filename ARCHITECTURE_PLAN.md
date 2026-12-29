@@ -254,3 +254,5 @@ Every AI assistant operating anywhere inside `<COPILOT_ROOT>` MUST obey these Gi
 | 2026-12-24 | Version 11: project updates, brief scrubbing, guide checks, name suggestions, automatic exports (D23) | |
 | 2026-12-24 | Version 12: every catalog entry read, links checked, private-repository check before backups (D24) | New sources can still be added as `title-only` |
 | 2026-12-29 | Version 13: reasons for Gemini's decisions recorded, IDE note (D25) | |
+| 2026-12-29 | Version 14: page check and blind marking for the reviewer benchmark (D26) | |
+| 2026-12-29 | Version 15: any assistant can mark the benchmark, one page per pack, with quote checks (D27) | |

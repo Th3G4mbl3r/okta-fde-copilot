@@ -24,8 +24,10 @@ git log --oneline
 | Also `feat(core): apply lessons from the fictional customer trial` | 3J |
 | Also `feat(core): add project updates, guide checks and brief scrubbing` | 3K |
 | Also `feat(core): fact-check the catalog and keep customer backups private` | 3L |
+| Also `docs(core): record the reasons behind Gemini's decisions` | 3M |
+| Also `feat(core): add page check and blind marking for the reviewer benchmark` | 3N |
 
-Each zip holds the full workspace, so later versions include earlier ones. Extracting them in order gives you one commit per version. **To skip the history,** extract only version 13, run step 2, then use the commands in 3M.
+Each zip holds the full workspace, so later versions include earlier ones. Extracting them in order gives you one commit per version. **To skip the history,** extract only version 15, run step 2, then use the commands in 3O.
 
 The Second Brain is a separate repository with its own commit. See section 8.
 
@@ -329,13 +331,53 @@ Why:
 EOF
 ```
 
-### 3M. Everything in one commit (only if you skipped 3A to 3L)
+### 3M. Version 14 (`okta-copilot-workspace-v14.zip`)
+
+```bash
+python3 -m unittest discover -s tests
+git add -- ARCHITECTURE_PLAN.md README.md docs scripts tests
+git diff --cached --stat
+git commit -F - <<'EOF'
+feat(core): add page check and blind marking for the reviewer benchmark
+
+What changed:
+- Added check_pages.py to test which pages the reviewer can read, and save their text
+- Added twelve candidate Okta pages for the benchmark
+- Added benchmark_marking.py to hide the answers and compare a second agent's marks
+- Added instructions for the independent marking agent
+
+Why:
+- P5 option C: the benchmark's answers must be checked by an agent that never sees them
+EOF
+```
+
+### 3N. Version 15 (`okta-copilot-workspace-v15.zip`)
+
+```bash
+python3 -m unittest discover -s tests
+git add -- ARCHITECTURE_PLAN.md README.md docs scripts tests
+git diff --cached --stat
+git commit -F - <<'EOF'
+feat(core): let any assistant mark the benchmark, one page per pack
+
+What changed:
+- Added benchmark_marking.py pack: one self-contained file per page
+- compare now merges marks from every pack and checks each quote is on its page
+- Rewrote the marking instructions for ChatGPT, Gemini or Claude
+- check_pages.py no longer flags the menus of developer.okta.com pages
+
+Why:
+- A marker from a different vendor is more independent of the key's author
+EOF
+```
+
+### 3O. Everything in one commit (only if you skipped 3A to 3N)
 
 ```bash
 git add -- .copilot-root .gitignore .claude ARCHITECTURE_PLAN.md CLAUDE.md README.md docs sandbox scripts templates tests
 git diff --cached --stat
 git commit -F - <<'EOF'
-feat(core): set up Okta AI SE Copilot workspace version 13
+feat(core): set up Okta AI SE Copilot workspace version 15
 
 What changed:
 - Added the core workspace: rules, templates, skills, scripts and hooks

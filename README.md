@@ -163,6 +163,7 @@ python3 <COPILOT_ROOT>/scripts/review_claims.py handoff-guide.md references.json
 This checks links, sources and missing citations. Then a separate agent judges whether each cited page supports its claim, using `claude -p` and your Claude plan. Results are saved in `claim-review.json`.
 
 - **Before relying on it,** run `python3 scripts/review_claims.py --benchmark`. It scores the reviewer on 20 claims with known answers.
+- **Extending the benchmark:** `scripts/check_pages.py` checks which pages the reviewer can read. New answers are checked blind by a second agent, which can be ChatGPT, Gemini or Claude, following `docs/benchmark-marking-instructions.md`.
 - **To accept a claim the reviewer could not confirm,** run the command with `--accept <claim-id>` in your own terminal.
 - **It can be wrong.** Skim the results before a guide goes to a customer.
 

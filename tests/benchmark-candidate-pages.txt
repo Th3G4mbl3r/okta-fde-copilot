@@ -1,0 +1,15 @@
+# Okta pages considered for the reviewer benchmark (P5, step 0).
+# Chosen because the trial or the Second Brain cites them. check_pages.py reads this list.
+# Pages the reviewer cannot read are dropped, which is a finding in itself.
+https://developer.okta.com/docs/guides/ai-agent-token-exchange/authserver/main/
+https://developer.okta.com/docs/concepts/xaa/
+https://developer.okta.com/docs/guides/xaa-agent-to-app/main/
+https://developer.okta.com/docs/concepts/agent-gateway/
+https://developer.okta.com/docs/concepts/auth-servers/
+https://developer.okta.com/docs/concepts/token-lifecycles/
+https://developer.okta.com/docs/api/openapi/okta-oauth/oauth/customas/introspectcustomas
+https://help.okta.com/oie/en-us/content/topics/ai-agents/ai-agent-add-manually.htm
+https://help.okta.com/oie/en-us/content/topics/apps/apps-xaa-request-app-settings.htm
+https://help.okta.com/oie/en-us/content/topics/ai-agents/ai-agent-connected-resource.htm
+https://help.okta.com/oie/en-us/content/topics/ai-agents/ai-agent-mcp-server-xaa.htm
+https://help.okta.com/en/programs/ai-agents/content/topics/ai-agents/add-agent-gateway.htm

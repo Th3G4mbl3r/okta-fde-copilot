@@ -37,6 +37,9 @@ Why this workspace is the way it is: what was asked, what was decided, which alt
 | 21 | Remove P15 ("I will backup manually"). Build P7 and P8. A cost-benefit analysis for P3. Customer repositories stay in Git as private repositories, "not made public unless I do it manually" (P12). Explain P5. Would a Markdown export of the Gemini conversation be enough for P18? | Version 12 (D24). P3, P5 and P18 answered in chat |
 | 22 | "what is next?" | Claude listed the remaining items |
 | 23 | The Agent Gateway page still describes Agent Gateway. Two exports of the earlier conversations, and the reasons for G2, G3, G5, G6 and G7. Asked whether G2 is a problem and what the G4 query meant | Section 2 filled in, P18 and O4 closed, version 13 (D25) |
+| 24 | A detailed plan for P5, with alternatives and a cost-benefit analysis | Options A to E given in chat. Claude recommended B |
+| 25 | Chose option C, and asked for step 0 plus instructions for a separate agent to mark every claim without seeing the answers | Version 14 (D26) |
+| 26 | Can the independent marker be a different assistant, such as ChatGPT or Gemini? Update the steps and guide. Then sent the step 0 results | Yes. Version 15 (D27) |
 
 ---
 
@@ -278,6 +281,27 @@ Neither export records rejected alternatives beyond G1 and G4.
 - **G2 follow-up:** using an IDE for most manual work is fine. The one risk is already in D13: opening a customer folder in an IDE on the Mac can run that folder's settings and Git integration outside the container. The README now says so where customers are set up.
 - **Agent Gateway page:** the user opened `developer.okta.com/docs/concepts/agent-gateway/` in a browser on 2026-12-29 and it still describes Agent Gateway. All 69 catalog links are now checked.
 
+### D26. Version 14: the benchmark's answers are checked blind (P5, option C)
+- **Date:** 2026-12-29
+- **Decided by:** User chose option C. Claude designed the steps.
+- **Options considered:** (A) about 20 Okta-page claims in the current format; (B) claims marked by trap type, two-page claims, anchor quotes and repeat runs, with the user checking the 10 hardest blind; (C) B, with a separate agent marking every claim blind; (D) items taken from real projects; (E) model comparison.
+- **Chosen:** (C). The author of the answer key would otherwise be the only judge of it.
+- **Step 0, `check_pages.py`:** fetches each candidate page the way the reviewer does, reports whether it can be read, and with `--save` keeps the exact text. Twelve candidate pages, all cited in the trial or the Second Brain, are in `tests/benchmark-candidate-pages.txt`. It must run in the container; Okta's sites cannot be reached from Claude's workspace.
+- **Blind marking:** `benchmark_marking.py blind` writes only each claim's id, text and pages, sorted by id. The marker reads the saved page text, so it judges exactly what the reviewer will see. `compare` lists every disagreement and every note. Each must be settled before the key goes into `tests/`.
+- **Isolation:** the key stays outside the workspace until marking is done, because `tests/` is visible in every container session. The marker works in a fresh conversation with no memory, ideally on a different model from the key's author and the reviewer.
+- **Marker differs from the reviewer in one rule:** it gives its best verdict with a confidence level, instead of choosing the less favourable verdict when unsure. Low-confidence marks show where claims need rewording.
+- **Remaining risk:** the marker is also a Claude model, so it may share the author's blind spots. A person settles every disagreement.
+
+### D27. Version 15: any assistant can mark, one page at a time
+- **Date:** 2026-12-29
+- **Decided by:** User asked for ChatGPT or Gemini as the marker. Claude designed the changes.
+- **Why a different assistant is better:** it is trained differently, so it is less likely to share the blind spots of the key's author and the reviewer, which are both Claude.
+- **Packs:** `benchmark_marking.py pack` makes one self-contained file per page: the instructions, the claims citing that page, and the page text. This avoids limits on attached files, and long files being skimmed. Each pack is marked in its own fresh chat. A claim citing two pages is in both packs, judged against each page alone, as the reviewer does.
+- **Quote check:** `compare` now merges the marks from every pack and checks that each quote is really on its page. Another assistant may quote from memory or the web; such marks are listed as `QUOTE` and must be redone.
+- **Web search off:** the instructions now say so for the person and the marker, because other assistants may search by default.
+- **Step 0 result, 2026-12-29:** all 12 candidate pages can be read by the reviewer. The six developer.okta.com pages were flagged because their menus contain "Loading...". Claude read the saved text: the content is complete, so the warning now applies only to short pages. The help.okta.com pages are short (2,300 to 9,700 characters), mostly menus around a small body.
+- **Found by the tests:** the version 14 commit subject given in chat was 73 characters, over the limit of 72, so the commit check would refuse it. The guide now has a shorter subject.
+
 ---
 
 ## 4. Findings that changed the design
@@ -337,6 +361,8 @@ Neither export records rejected alternatives beyond G1 and G4.
 - The private-repository check was tested against a public and a missing GitHub repository, and with local stand-ins. It has not been tried against a real private customer repository or a host other than GitHub.
 - ~~No customer project, real or fictional, has been taken through all the gates.~~ Superseded 2026-12-24: a fictional project passed every gate, without an Okta org.
 - Version 10 was tested here only, with 61 copilot tests and 22 Second Brain tests. Observation citations have not been used in a real project.
+- Version 15 was tested here with 71 copilot tests. Packs and quote checks have not been used with ChatGPT or Gemini yet.
+- Version 14 was tested here with 69 copilot tests. `check_pages.py` was tried here on a GitHub page only, because Okta's sites cannot be reached from Claude's workspace.
 - Version 12 was tested here with 66 copilot tests.
 - Version 11 was tested here with 64 copilot tests and 24 Second Brain tests. The name suggestions and the export rebuild were also tried on the real vault on the user's Mac. `update-project.sh` and `scrub-secrets.sh` have not been run on the Mac.
 
@@ -357,7 +383,7 @@ Discussed during the work. Items built are struck through and kept. Roughly in o
 | :--- | :--- | :--- |
 | P3 | Search other official pages automatically for each key decision, not only by instruction | The trial's false "can't be linked" claim passed review |
 | ~~P4~~ | **Built in version 11.** Keep a person's acceptance when a page changes but the quoted passage is still there | Version 10 does this for supported verdicts only |
-| P5 | Extend the benchmark to Okta documentation pages and to claims with several sources | It covers three GitHub pages only |
+| P5 | Extend the benchmark to Okta documentation pages and to claims with several sources | **In progress (D26, D27).** Step 0 done: all 12 pages readable. Blind marking built; claims next |
 | ~~P6~~ | **Built in version 11.** Check that the handoff guide matches the files in `poc/` | The reviewer checks pages, not the POC |
 
 **Catalog and links**
