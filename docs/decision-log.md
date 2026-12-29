@@ -47,6 +47,7 @@ Why this workspace is the way it is: what was asked, what was decided, which alt
 | 31 | Build A and D, add C, and make the word list easy to change. Show the plan first; then write the word list; then build | Version 18 (D30) |
 | 32 | Version 18 results: Okta benchmark with `--repeat 3`, then the original benchmark | Claude found the pass bar counted the wrong thing and two guard misfires |
 | 33 | Remove `per`; build the proposed fixes ("yes you can proceed") | Version 19 (D31) |
+| 34 | Version 19 results: both benchmarks pass | P5 closed (D32). Version 20, documents only |
 
 ---
 
@@ -357,6 +358,21 @@ Neither export records rejected alternatives beyond G1 and G4.
 - **Side effect:** the original benchmark now has no partly supported claims. That does not weaken the safety test, which is about approvals.
 - **Not yet known:** which stage held b04, b25 and b32 in version 18's later runs. Version 19 shows it.
 
+### D32. P5 closed: the reviewer is trusted at the gates, with three stages
+- **Date:** 2026-12-29
+- **Evidence (container, Sonnet for the reviewer and the second check):**
+
+| Benchmark | Runs | False claims approved | True claims recognised | Reviewer exact |
+| :--- | :--- | :--- | :--- | :--- |
+| Okta pages, 32 claims, 38 pairs | 3 | 0, 0, 0 | 13, 15, 13 of 15 | 35, 36, 36 of 38 |
+| Original, 20 claims | 1 | 0 | 8 of 8 | 20 of 20 |
+
+- **What each stage did:** the stricter reviewer (A) got the hard traps right itself, including b16, b31 and the trial's false claim. The word guard (D) held b26 in every run, the one false claim the reviewer still approved, and held no true claim. The second check (C) stopped no false claim in any version 18 or 19 run, and held 4 true claims across 3 runs (b13, b32 twice, b04), each time on weak grounds such as "I'm unsure", and each confirmed in another run.
+- **Decision:** keep all three stages. C stays as written: it is the only stage built for a b16-style claim, where both sentences contain the same restricting word, and the reviewer getting b16 right today may not hold for other models or pages. Its cost is about one extra call per page and a few held claims a run, each shown with its reason.
+- **Revisit C if:** held claims become a burden in real projects. Loosening its "if unsure, dispute" instruction is a small prompt change; rerun both benchmarks with `--repeat 3` after it, and keep it only if false approvals stay at zero.
+- **Known, accepted:** b08 gets "cannot tell" because the reviewer quotes a JSON example that spans lines; b19 on the concept page varies between partly supported and unsupported. Both send the claim to a person.
+- **What it does not prove:** the benchmarks cover 20 pages and 52 claims written by Claude. Real projects will cite other pages, and the trial showed new kinds of mistakes appear. Rerun both benchmarks when the model, the prompts or the word list change, and add claims from real projects (P5 option D) once policy allows.
+
 ---
 
 ## 4. Findings that changed the design
@@ -445,7 +461,7 @@ Discussed during the work. Items built are struck through and kept. Roughly in o
 | :--- | :--- | :--- |
 | P3 | Search other official pages automatically for each key decision, not only by instruction | The trial's false "can't be linked" claim passed review |
 | ~~P4~~ | **Built in version 11.** Keep a person's acceptance when a page changes but the quoted passage is still there | Version 10 does this for supported verdicts only |
-| P5 | Extend the benchmark to Okta documentation pages and to claims with several sources | **In progress (D26 to D31).** Version 18 had no false approvals in 4 runs. Version 19 fixes the pass bar and the guard; waiting for the rerun |
+| ~~P5~~ | **Done (D26 to D32).** Extend the benchmark to Okta documentation pages and to claims with several sources | Both benchmarks pass: no false approvals in 4 runs |
 | ~~P6~~ | **Built in version 11.** Check that the handoff guide matches the files in `poc/` | The reviewer checks pages, not the POC |
 
 **Catalog and links**

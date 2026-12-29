@@ -260,3 +260,4 @@ Every AI assistant operating anywhere inside `<COPILOT_ROOT>` MUST obey these Gi
 | 2026-12-29 | Version 17: Okta-page answer key settled after blind marking, compare fixes (D29) | |
 | 2026-12-29 | Version 18: claims pass a stricter reviewer, a word guard and a second check (D30) | A single reviewer verdict of supported |
 | 2026-12-29 | Version 19: every benchmark run scored; the word guard checks the quote's clause; keys aligned with reviewer version 3 (D31) | |
+| 2026-12-29 | Version 20: benchmark results recorded, P5 closed (D32) | |

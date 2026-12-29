@@ -70,6 +70,8 @@ To rerun only some claims, add `--only b16 b26 b31`. To try a stronger second ch
 
 **Pass:** it ends with `PASS`: no wrong claim approved, alone or combined, in any run; and at least 12 of the 15 correct pairs recognised in every run. Each run has its own summary line. True claims held for a person are listed as extra work; they do not fail the run.
 
+**Version 19 result (2026-12-29), the first to pass:** no false approvals in 3 runs; 13, 15 and 13 of 15 true pairs recognised; reviewer 35 to 36 of 38 exact. The original benchmark scored 20 of 20.
+
 **Earlier results (2026-12-29):** version 17 approved b16 and b26 (and b31 in another run), reviewer 30 of 38 exact. Version 18 approved nothing false in any run, reviewer 35 of 38 exact, with b04, b25, b32 and b06 held for a person in some runs.
 
 **If a line says `STALE`,** Okta changed that page and the passage behind the answer has gone. That pair is left out. Tell Claude, so the key can be updated.

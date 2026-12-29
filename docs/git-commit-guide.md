@@ -30,8 +30,9 @@ git log --oneline
 | Also `feat(core): score the reviewer on claims citing several pages` | 3P |
 | Also `feat(core): add the Okta-page benchmark key, settled by blind marking` | 3Q |
 | Also `feat(core): check supported claims with a word guard and second review` | 3R |
+| Also `fix(core): score every benchmark run and narrow the word guard` | 3S |
 
-Each zip holds the full workspace, so later versions include earlier ones. Extracting them in order gives you one commit per version. **To skip the history,** extract only version 19, run step 2, then use the commands in 3S.
+Each zip holds the full workspace, so later versions include earlier ones. Extracting them in order gives you one commit per version. **To skip the history,** extract only version 20, run step 2, then use the commands in 3T.
 
 The Second Brain is a separate repository with its own commit. See section 8.
 
@@ -469,13 +470,31 @@ Why:
 EOF
 ```
 
-### 3S. Everything in one commit (only if you skipped 3A to 3R)
+### 3S. Version 20 (`okta-copilot-workspace-v20.zip`)
+
+```bash
+git add -- ARCHITECTURE_PLAN.md docs
+git diff --cached --stat
+git commit -F - <<'EOF'
+docs(core): record benchmark results and close P5
+
+What changed:
+- Recorded both benchmark results for version 19 in the decision log (D32)
+- Closed P5 and noted when to revisit the second check
+- Added the passing result to the first-run tests
+
+Why:
+- The reviewer approved no false claim in four runs across both benchmarks
+EOF
+```
+
+### 3T. Everything in one commit (only if you skipped 3A to 3S)
 
 ```bash
 git add -- .copilot-root .gitignore .claude ARCHITECTURE_PLAN.md CLAUDE.md README.md docs sandbox scripts templates tests
 git diff --cached --stat
 git commit -F - <<'EOF'
-feat(core): set up Okta AI SE Copilot workspace version 19
+feat(core): set up Okta AI SE Copilot workspace version 20
 
 What changed:
 - Added the core workspace: rules, templates, skills, scripts and hooks
