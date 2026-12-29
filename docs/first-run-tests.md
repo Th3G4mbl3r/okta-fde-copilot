@@ -55,6 +55,27 @@ exit
 
 **Fail:** any wrong claim was approved, or fewer than 7 of the 8 correct claims were recognised. Try `--model opus` and compare. Do not rely on a model that fails.
 
+### 2B. Okta-page benchmark
+
+32 claims on 12 Okta pages, checked blind by a second model (decision log, D28 and D29). Inside the container:
+
+```bash
+python3 /workspace/scripts/review_claims.py --benchmark /workspace/tests/reviewer_benchmark_okta.json
+python3 /workspace/scripts/review_claims.py --benchmark /workspace/tests/reviewer_benchmark_okta.json --repeat 3
+```
+
+The first run makes 12 calls to Claude for the reviewer, one per page, plus up to 12 for the second check; `--repeat 3` makes three times as many. Each prints every claim, then scores by trap type and shows which stage stopped each wrong approval.
+
+To rerun only some claims, add `--only b16 b26 b31`. To try a stronger second check, add `--check-model opus`. Check the word list first with `python3 /workspace/scripts/review_claims.py --check-words`.
+
+**Pass:** it ends with `PASS`: no wrong claim approved, alone or combined; at least 12 of the 15 correct pairs recognised; and, with `--repeat 3`, no more than 2 verdicts that move in or out of `supported`.
+
+**Compare with version 17 (2026-12-29):** 2 wrong approvals in the scored run (b16, b26, and b31 in another run), 7 changed verdicts, reviewer 30 of 38 exact.
+
+**If a line says `STALE`,** Okta changed that page and the passage behind the answer has gone. That pair is left out. Tell Claude, so the key can be updated.
+
+**If it fails,** do not change anything yet. Send the whole output to Claude. Look at which trap types failed before deciding between a prompt change, another model, or always sending that kind of claim to a person.
+
 ## 3. Okta sign-in
 
 **Not yet tested by anyone.** If you have no Okta org, skip this and leave the result blank. Okta offers a free Integrator plan for development.
@@ -131,6 +152,8 @@ Use only the made-up customer. First complete the Second Brain update and `setup
 | Container self-test | | | |
 | Claude sign-in | | | |
 | Reviewer benchmark, with model name | | | |
+| Okta-page benchmark, with model name | | | |
+| Okta-page benchmark, `--repeat 3` changed verdicts | | | |
 | Okta sign-in | | | |
 | Encrypted export | | | |
 | Second Brain | | | |

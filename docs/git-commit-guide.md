@@ -26,8 +26,11 @@ git log --oneline
 | Also `feat(core): fact-check the catalog and keep customer backups private` | 3L |
 | Also `docs(core): record the reasons behind Gemini's decisions` | 3M |
 | Also `feat(core): add page check and blind marking for the reviewer benchmark` | 3N |
+| Also `feat(core): let any assistant mark the benchmark, one page per pack` | 3O |
+| Also `feat(core): score the reviewer on claims citing several pages` | 3P |
+| Also `feat(core): add the Okta-page benchmark key, settled by blind marking` | 3Q |
 
-Each zip holds the full workspace, so later versions include earlier ones. Extracting them in order gives you one commit per version. **To skip the history,** extract only version 15, run step 2, then use the commands in 3O.
+Each zip holds the full workspace, so later versions include earlier ones. Extracting them in order gives you one commit per version. **To skip the history,** extract only version 18, run step 2, then use the commands in 3R.
 
 The Second Brain is a separate repository with its own commit. See section 8.
 
@@ -371,13 +374,84 @@ Why:
 EOF
 ```
 
-### 3O. Everything in one commit (only if you skipped 3A to 3N)
+### 3O. Version 16 (`okta-copilot-workspace-v16.zip`)
+
+```bash
+python3 -m unittest discover -s tests
+git add -- ARCHITECTURE_PLAN.md README.md docs scripts tests
+git diff --cached --stat
+git commit -F - <<'EOF'
+feat(core): score the reviewer on claims citing several pages
+
+What changed:
+- review_claims.py --benchmark takes a file and reads the new claim format
+- Claims can cite several pages; each page and the combined result are scored
+- A pair whose anchor quote has left the page is reported as stale, not failed
+- Results are shown by trap type; --repeat lists verdicts that change
+
+Why:
+- P5: test the reviewer on Okta's own pages and on two-page claims
+EOF
+```
+
+The answer key is not in this zip. Keep it outside the workspace until marking is settled.
+
+### 3P. Version 17 (`okta-copilot-workspace-v17.zip`)
+
+```bash
+python3 -m unittest discover -s tests
+git add -- ARCHITECTURE_PLAN.md docs scripts tests
+git diff --cached --stat
+git commit -F - <<'EOF'
+feat(core): add the Okta-page benchmark key, settled by blind marking
+
+What changed:
+- Added tests/reviewer_benchmark_okta.json: 32 claims, 38 claim and page pairs
+- Changed three answers to unsupported after Gemini marked them blind
+- compare now expands * itself and counts combined results for multi-page claims only
+
+Why:
+- P5: an answer key checked by a second, independent model
+EOF
+```
+
+Then run the benchmark in the container, as in section 2 of `docs/first-run-tests.md`.
+
+### 3Q. Version 18 (`okta-copilot-workspace-v18.zip`)
+
+```bash
+python3 -m unittest discover -s tests
+python3 scripts/review_claims.py --check-words
+git add -- ARCHITECTURE_PLAN.md README.md docs scripts templates tests
+git diff --cached --stat
+git commit -F - <<'EOF'
+feat(core): check supported claims with a word guard and second review
+
+What changed:
+- Reviewer version 3 splits each claim into parts and derives the verdict
+- Added word_guard.py and the editable templates/restricting-words.txt
+- Added a second, adversarial check of every claim still supported
+- Benchmark shows quotes, reasons and which stage stopped each wrong approval
+- Changed b28 to unsupported in the Okta-page key
+
+Why:
+- The reviewer approved false claims that differed from the page by one word
+EOF
+```
+
+Then bring existing projects up to date, so their `CLAUDE.md` explains held claims:
+
+```bash
+./scripts/update-project.sh customers/<customer>
+```
+
+### 3R. Everything in one commit (only if you skipped 3A to 3Q)
 
 ```bash
 git add -- .copilot-root .gitignore .claude ARCHITECTURE_PLAN.md CLAUDE.md README.md docs sandbox scripts templates tests
 git diff --cached --stat
 git commit -F - <<'EOF'
-feat(core): set up Okta AI SE Copilot workspace version 15
+feat(core): set up Okta AI SE Copilot workspace version 18
 
 What changed:
 - Added the core workspace: rules, templates, skills, scripts and hooks

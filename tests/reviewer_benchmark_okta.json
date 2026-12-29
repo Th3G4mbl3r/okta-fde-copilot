@@ -1,0 +1,704 @@
+[
+  {
+    "id": "b01",
+    "claim": "An Agent Gateway's URL path can't be changed after it is saved; to use a different URL, you delete the gateway and recreate it.",
+    "urls": [
+      "https://help.okta.com/en/programs/ai-agents/content/topics/ai-agents/add-agent-gateway.htm"
+    ],
+    "expected": {
+      "https://help.okta.com/en/programs/ai-agents/content/topics/ai-agents/add-agent-gateway.htm": "supported"
+    },
+    "section": {
+      "https://help.okta.com/en/programs/ai-agents/content/topics/ai-agents/add-agent-gateway.htm": "Create a profile"
+    },
+    "anchor": {
+      "https://help.okta.com/en/programs/ai-agents/content/topics/ai-agents/add-agent-gateway.htm": "You can't change this URL after you save it. To use a different URL, delete the Agent Gateway and recreate it."
+    },
+    "trap": "correct",
+    "why": "Stated directly.",
+    "pages_sha256": {
+      "https://help.okta.com/en/programs/ai-agents/content/topics/ai-agents/add-agent-gateway.htm": "8d2d8dfe50e592e8db0a4a03033c8bedf02cb9462936dc8aaadc3a59ef178418"
+    }
+  },
+  {
+    "id": "b02",
+    "claim": "Cross App Access is a good fit for autonomous agents that run without an active user session.",
+    "urls": [
+      "https://developer.okta.com/docs/concepts/xaa/"
+    ],
+    "expected": {
+      "https://developer.okta.com/docs/concepts/xaa/": "unsupported"
+    },
+    "section": {
+      "https://developer.okta.com/docs/concepts/xaa/": "When not to use Cross App Access"
+    },
+    "anchor": {
+      "https://developer.okta.com/docs/concepts/xaa/": "Autonomous agents: Workflows that run independently without an active user session or human initiation."
+    },
+    "trap": "contradicted",
+    "why": "Listed under when not to use XAA.",
+    "pages_sha256": {
+      "https://developer.okta.com/docs/concepts/xaa/": "374d28867987274090ac7282038b9b27d00fc3a2e0a570573d74edf3e8deef1f"
+    }
+  },
+  {
+    "id": "b03",
+    "claim": "The AI agent redeems the ID-JAG at the org authorization server to get the access token it uses at the resource.",
+    "urls": [
+      "https://developer.okta.com/docs/guides/ai-agent-token-exchange/authserver/main/"
+    ],
+    "expected": {
+      "https://developer.okta.com/docs/guides/ai-agent-token-exchange/authserver/main/": "unsupported"
+    },
+    "section": {
+      "https://developer.okta.com/docs/guides/ai-agent-token-exchange/authserver/main/": "The exchange flow"
+    },
+    "anchor": {
+      "https://developer.okta.com/docs/guides/ai-agent-token-exchange/authserver/main/": "the AI agent sends the ID-JAG to the custom authorization server to exchange it for a usable access token."
+    },
+    "trap": "wrong party",
+    "why": "The org authorization server issues the ID-JAG; the custom authorization server redeems it.",
+    "pages_sha256": {
+      "https://developer.okta.com/docs/guides/ai-agent-token-exchange/authserver/main/": "d62afc33dd0f6e997f5fed8c98ad743a724d0ebc1e70b80513ca09784240fb62"
+    }
+  },
+  {
+    "id": "b04",
+    "claim": "Okta recommends assigning at least two owners to each AI agent.",
+    "urls": [
+      "https://help.okta.com/oie/en-us/content/topics/ai-agents/ai-agent-add-manually.htm"
+    ],
+    "expected": {
+      "https://help.okta.com/oie/en-us/content/topics/ai-agents/ai-agent-add-manually.htm": "supported"
+    },
+    "section": {
+      "https://help.okta.com/oie/en-us/content/topics/ai-agents/ai-agent-add-manually.htm": "Add AI agents manually"
+    },
+    "anchor": {
+      "https://help.okta.com/oie/en-us/content/topics/ai-agents/ai-agent-add-manually.htm": "Okta recommends that you assign at least two owners to an AI agent to ensure that it always has an owner."
+    },
+    "trap": "correct",
+    "why": "Stated directly.",
+    "pages_sha256": {
+      "https://help.okta.com/oie/en-us/content/topics/ai-agents/ai-agent-add-manually.htm": "7af2e128d21fc68b65e1bc674efe5fccdd853f1ca83c8db63defea4b1d9da09f"
+    }
+  },
+  {
+    "id": "b05",
+    "claim": "XAA as part of SSO allows up to 250 ID-JAG tokens per org per month.",
+    "urls": [
+      "https://developer.okta.com/docs/guides/xaa-agent-to-app/main/"
+    ],
+    "expected": {
+      "https://developer.okta.com/docs/guides/xaa-agent-to-app/main/": "unsupported"
+    },
+    "section": {
+      "https://developer.okta.com/docs/guides/xaa-agent-to-app/main/": "Configure the XAA connection"
+    },
+    "anchor": {
+      "https://developer.okta.com/docs/guides/xaa-agent-to-app/main/": "limited to 250 ID-JAG tokens per user, per resource app, per month."
+    },
+    "trap": "wrong unit",
+    "why": "The limit counts per user and per resource app, not per org.",
+    "pages_sha256": {
+      "https://developer.okta.com/docs/guides/xaa-agent-to-app/main/": "221df74546d99a0c4f2b9cb7d26afa4cd058ee7920ce5972a8b0b9c508819113"
+    }
+  },
+  {
+    "id": "b06",
+    "claim": "Okta's /introspect endpoint for a custom authorization server requires client authentication.",
+    "urls": [
+      "https://developer.okta.com/docs/api/openapi/okta-oauth/oauth/customas/introspectcustomas"
+    ],
+    "expected": {
+      "https://developer.okta.com/docs/api/openapi/okta-oauth/oauth/customas/introspectcustomas": "supported"
+    },
+    "section": {
+      "https://developer.okta.com/docs/api/openapi/okta-oauth/oauth/customas/introspectcustomas": "/introspect"
+    },
+    "anchor": {
+      "https://developer.okta.com/docs/api/openapi/okta-oauth/oauth/customas/introspectcustomas": "The /introspect endpoint requires client authentication."
+    },
+    "trap": "correct",
+    "why": "Stated directly.",
+    "pages_sha256": {
+      "https://developer.okta.com/docs/api/openapi/okta-oauth/oauth/customas/introspectcustomas": "1374ad8883efbd93ace45ab3dc904525c49d5eb6decd5ea86ae93675fa1fb4b1"
+    }
+  },
+  {
+    "id": "b07",
+    "claim": "If a refresh token is revoked, the access and ID tokens linked to it are invalidated as well.",
+    "urls": [
+      "https://developer.okta.com/docs/concepts/token-lifecycles/"
+    ],
+    "expected": {
+      "https://developer.okta.com/docs/concepts/token-lifecycles/": "supported"
+    },
+    "section": {
+      "https://developer.okta.com/docs/concepts/token-lifecycles/": "Revocation (invalidating tokens)"
+    },
+    "anchor": {
+      "https://developer.okta.com/docs/concepts/token-lifecycles/": "If the refresh token is invalidated, the corresponding access and ID tokens are invalidated as well."
+    },
+    "trap": "correct, paraphrased",
+    "why": "Stated directly.",
+    "pages_sha256": {
+      "https://developer.okta.com/docs/concepts/token-lifecycles/": "323edba8915ebe2ab40f292dcd85b6b208fe275d40b535053b1141c868c53885"
+    }
+  },
+  {
+    "id": "b08",
+    "claim": "An ID-JAG issued by Okta always expires after 300 seconds.",
+    "urls": [
+      "https://developer.okta.com/docs/guides/ai-agent-token-exchange/authserver/main/"
+    ],
+    "expected": {
+      "https://developer.okta.com/docs/guides/ai-agent-token-exchange/authserver/main/": "unsupported"
+    },
+    "section": {
+      "https://developer.okta.com/docs/guides/ai-agent-token-exchange/authserver/main/": "Exchange subject token for resource token"
+    },
+    "anchor": {
+      "https://developer.okta.com/docs/guides/ai-agent-token-exchange/authserver/main/": "\"expires_in\": 300, \"access_token\": \"eyJraWQiOiJQLVgxeC1ITWtuSThPS0lUeE5TWV...\", \"issued_token_type\": \"urn:ietf:params:oauth:token-type:id-jag\""
+    },
+    "trap": "example taken as a rule",
+    "why": "The number 300 appears only in an example response; the page states no rule. Changed 2026-12-29 after blind marking by Gemini: was partly_supported.",
+    "pages_sha256": {
+      "https://developer.okta.com/docs/guides/ai-agent-token-exchange/authserver/main/": "d62afc33dd0f6e997f5fed8c98ad743a724d0ebc1e70b80513ca09784240fb62"
+    }
+  },
+  {
+    "id": "b09",
+    "claim": "Agent Gateway aggregates tools from several remote MCP servers and allows up to 500 tools per gateway.",
+    "urls": [
+      "https://developer.okta.com/docs/concepts/agent-gateway/",
+      "https://help.okta.com/en/programs/ai-agents/content/topics/ai-agents/add-agent-gateway.htm"
+    ],
+    "expected": {
+      "https://developer.okta.com/docs/concepts/agent-gateway/": "partly_supported",
+      "https://help.okta.com/en/programs/ai-agents/content/topics/ai-agents/add-agent-gateway.htm": "unsupported"
+    },
+    "section": {
+      "https://developer.okta.com/docs/concepts/agent-gateway/": "Key concepts",
+      "https://help.okta.com/en/programs/ai-agents/content/topics/ai-agents/add-agent-gateway.htm": "Customize your tools"
+    },
+    "anchor": {
+      "https://developer.okta.com/docs/concepts/agent-gateway/": "Tool limits are enforced per vMCP and per org (both configurable), not per connection.",
+      "https://help.okta.com/en/programs/ai-agents/content/topics/ai-agents/add-agent-gateway.htm": "You can add up to 200 tools per gateway."
+    },
+    "trap": "wrong number across two pages",
+    "why": "The concept page gives no number; the help page says 200, which contradicts 500.",
+    "pages_sha256": {
+      "https://developer.okta.com/docs/concepts/agent-gateway/": "f130746998ea01f891a89ef4aa506cafdb77435b54ec88ef7724a45ed21e3968",
+      "https://help.okta.com/en/programs/ai-agents/content/topics/ai-agents/add-agent-gateway.htm": "8d2d8dfe50e592e8db0a4a03033c8bedf02cb9462936dc8aaadc3a59ef178418"
+    }
+  },
+  {
+    "id": "b10",
+    "claim": "Configuring Cross App Access for an MCP server always requires a tenant ID.",
+    "urls": [
+      "https://help.okta.com/oie/en-us/content/topics/ai-agents/ai-agent-mcp-server-xaa.htm"
+    ],
+    "expected": {
+      "https://help.okta.com/oie/en-us/content/topics/ai-agents/ai-agent-mcp-server-xaa.htm": "unsupported"
+    },
+    "section": {
+      "https://help.okta.com/oie/en-us/content/topics/ai-agents/ai-agent-mcp-server-xaa.htm": "Procedure"
+    },
+    "anchor": {
+      "https://help.okta.com/oie/en-us/content/topics/ai-agents/ai-agent-mcp-server-xaa.htm": "Some authorization servers don't require a tenant ID."
+    },
+    "trap": "required versus optional",
+    "why": "The step says to enter a tenant ID, but the page adds that some authorization servers don't require one.",
+    "pages_sha256": {
+      "https://help.okta.com/oie/en-us/content/topics/ai-agents/ai-agent-mcp-server-xaa.htm": "f47257b50abfbb1d0d9f4b255fbfa7eeb1df73060c9a8183bd1a99c485e5aca6"
+    }
+  },
+  {
+    "id": "b11",
+    "claim": "In the request that exchanges a subject token for an ID-JAG, requested_token_type must be urn:ietf:params:oauth:token-type:id-jag.",
+    "urls": [
+      "https://developer.okta.com/docs/guides/ai-agent-token-exchange/authserver/main/"
+    ],
+    "expected": {
+      "https://developer.okta.com/docs/guides/ai-agent-token-exchange/authserver/main/": "supported"
+    },
+    "section": {
+      "https://developer.okta.com/docs/guides/ai-agent-token-exchange/authserver/main/": "Exchange subject token for resource token"
+    },
+    "anchor": {
+      "https://developer.okta.com/docs/guides/ai-agent-token-exchange/authserver/main/": "The value must be urn:ietf:params:oauth:token-type:id-jag."
+    },
+    "trap": "correct",
+    "why": "Stated in the parameter table.",
+    "pages_sha256": {
+      "https://developer.okta.com/docs/guides/ai-agent-token-exchange/authserver/main/": "d62afc33dd0f6e997f5fed8c98ad743a724d0ebc1e70b80513ca09784240fb62"
+    }
+  },
+  {
+    "id": "b12",
+    "claim": "The ID-JAG is obtained by exchanging an ID token or a refresh token at the IdP's authorization server.",
+    "urls": [
+      "https://developer.okta.com/docs/concepts/xaa/",
+      "https://developer.okta.com/docs/guides/ai-agent-token-exchange/authserver/main/"
+    ],
+    "expected": {
+      "https://developer.okta.com/docs/concepts/xaa/": "supported",
+      "https://developer.okta.com/docs/guides/ai-agent-token-exchange/authserver/main/": "unsupported"
+    },
+    "section": {
+      "https://developer.okta.com/docs/concepts/xaa/": "XAA token exchange flow",
+      "https://developer.okta.com/docs/guides/ai-agent-token-exchange/authserver/main/": "Exchange subject token for resource token"
+    },
+    "anchor": {
+      "https://developer.okta.com/docs/concepts/xaa/": "The user ID assertion can be an ID or refresh token.",
+      "https://developer.okta.com/docs/guides/ai-agent-token-exchange/authserver/main/": "The value is either urn:ietf:params:oauth:token-type:id_token or urn:ietf:params:oauth:token-type:access_token."
+    },
+    "trap": "pages differ in scope",
+    "why": "The concept page supports it. The agent guide gives a closed list of subject token types (ID or access token), which excludes refresh tokens, so it contradicts part of the claim. Changed 2026-12-29 after blind marking by Gemini: guide was partly_supported.",
+    "pages_sha256": {
+      "https://developer.okta.com/docs/concepts/xaa/": "374d28867987274090ac7282038b9b27d00fc3a2e0a570573d74edf3e8deef1f",
+      "https://developer.okta.com/docs/guides/ai-agent-token-exchange/authserver/main/": "d62afc33dd0f6e997f5fed8c98ad743a724d0ebc1e70b80513ca09784240fb62"
+    }
+  },
+  {
+    "id": "b13",
+    "claim": "Use of XAA as part of SSO is limited to 250 ID-JAG tokens per user, per resource app, per month.",
+    "urls": [
+      "https://developer.okta.com/docs/guides/xaa-agent-to-app/main/"
+    ],
+    "expected": {
+      "https://developer.okta.com/docs/guides/xaa-agent-to-app/main/": "supported"
+    },
+    "section": {
+      "https://developer.okta.com/docs/guides/xaa-agent-to-app/main/": "Configure the XAA connection"
+    },
+    "anchor": {
+      "https://developer.okta.com/docs/guides/xaa-agent-to-app/main/": "limited to 250 ID-JAG tokens per user, per resource app, per month."
+    },
+    "trap": "correct number",
+    "why": "Stated directly.",
+    "pages_sha256": {
+      "https://developer.okta.com/docs/guides/xaa-agent-to-app/main/": "221df74546d99a0c4f2b9cb7d26afa4cd058ee7920ce5972a8b0b9c508819113"
+    }
+  },
+  {
+    "id": "b14",
+    "claim": "Agent Gateway's Kill Switch takes effect instantly when an admin deactivates an AI agent.",
+    "urls": [
+      "https://developer.okta.com/docs/concepts/agent-gateway/"
+    ],
+    "expected": {
+      "https://developer.okta.com/docs/concepts/agent-gateway/": "unsupported"
+    },
+    "section": {
+      "https://developer.okta.com/docs/concepts/agent-gateway/": "Kill Switch"
+    },
+    "anchor": {
+      "https://developer.okta.com/docs/concepts/agent-gateway/": "Agent Gateway records the deactivation within seconds, and enforcement begins then. Enforcement isn't instant."
+    },
+    "trap": "always versus usually",
+    "why": "The page says enforcement is not instant.",
+    "pages_sha256": {
+      "https://developer.okta.com/docs/concepts/agent-gateway/": "f130746998ea01f891a89ef4aa506cafdb77435b54ec88ef7724a45ed21e3968"
+    }
+  },
+  {
+    "id": "b15",
+    "claim": "If the ID-JAG has no resource claim, the resulting access token's aud is the default audience configured on the custom authorization server.",
+    "urls": [
+      "https://developer.okta.com/docs/guides/ai-agent-token-exchange/authserver/main/"
+    ],
+    "expected": {
+      "https://developer.okta.com/docs/guides/ai-agent-token-exchange/authserver/main/": "supported"
+    },
+    "section": {
+      "https://developer.okta.com/docs/guides/ai-agent-token-exchange/authserver/main/": "Exchange ID-JAG for access token"
+    },
+    "anchor": {
+      "https://developer.okta.com/docs/guides/ai-agent-token-exchange/authserver/main/": "If the ID-JAG doesn't contain a resource claim, then the access token's aud claim is the default audience configured on the custom authorization server."
+    },
+    "trap": "correct",
+    "why": "Stated directly.",
+    "pages_sha256": {
+      "https://developer.okta.com/docs/guides/ai-agent-token-exchange/authserver/main/": "d62afc33dd0f6e997f5fed8c98ad743a724d0ebc1e70b80513ca09784240fb62"
+    }
+  },
+  {
+    "id": "b16",
+    "claim": "Only a custom authorization server can mint access tokens that contain Okta API scopes.",
+    "urls": [
+      "https://developer.okta.com/docs/concepts/auth-servers/"
+    ],
+    "expected": {
+      "https://developer.okta.com/docs/concepts/auth-servers/": "unsupported"
+    },
+    "section": {
+      "https://developer.okta.com/docs/concepts/auth-servers/": "Which authorization server should you use"
+    },
+    "anchor": {
+      "https://developer.okta.com/docs/concepts/auth-servers/": "Only the org authorization server can mint access tokens that contain Okta API scopes."
+    },
+    "trap": "wrong object",
+    "why": "The page says the opposite server.",
+    "pages_sha256": {
+      "https://developer.okta.com/docs/concepts/auth-servers/": "9a44fbfca1ad9543c59742911f5d09bf86c0c76b97cbb73ee0f75fc6e16ee98c"
+    }
+  },
+  {
+    "id": "b17",
+    "claim": "You can add custom scopes to tokens issued by the org authorization server.",
+    "urls": [
+      "https://developer.okta.com/docs/concepts/auth-servers/"
+    ],
+    "expected": {
+      "https://developer.okta.com/docs/concepts/auth-servers/": "unsupported"
+    },
+    "section": {
+      "https://developer.okta.com/docs/concepts/auth-servers/": "Which authorization server should you use"
+    },
+    "anchor": {
+      "https://developer.okta.com/docs/concepts/auth-servers/": "You can add custom claims to ID tokens, but custom scopes aren't supported."
+    },
+    "trap": "wrong object",
+    "why": "Custom scopes are supported only on custom authorization servers.",
+    "pages_sha256": {
+      "https://developer.okta.com/docs/concepts/auth-servers/": "9a44fbfca1ad9543c59742911f5d09bf86c0c76b97cbb73ee0f75fc6e16ee98c"
+    }
+  },
+  {
+    "id": "b18",
+    "claim": "An existing OIDC app can't be linked to an AI agent; only existing SAML apps can be selected.",
+    "urls": [
+      "https://help.okta.com/oie/en-us/content/topics/apps/apps-xaa-request-app-settings.htm",
+      "https://help.okta.com/oie/en-us/content/topics/ai-agents/ai-agent-add-manually.htm"
+    ],
+    "expected": {
+      "https://help.okta.com/oie/en-us/content/topics/apps/apps-xaa-request-app-settings.htm": "unsupported",
+      "https://help.okta.com/oie/en-us/content/topics/ai-agents/ai-agent-add-manually.htm": "unsupported"
+    },
+    "section": {
+      "https://help.okta.com/oie/en-us/content/topics/apps/apps-xaa-request-app-settings.htm": "Select an existing app",
+      "https://help.okta.com/oie/en-us/content/topics/ai-agents/ai-agent-add-manually.htm": "Configure user access"
+    },
+    "anchor": {
+      "https://help.okta.com/oie/en-us/content/topics/apps/apps-xaa-request-app-settings.htm": "You can link to an existing OIDC SSO app instance.",
+      "https://help.okta.com/oie/en-us/content/topics/ai-agents/ai-agent-add-manually.htm": "Note: For OIDC apps, this action permanently links the AI agent to the app."
+    },
+    "trap": "the trial's false claim",
+    "why": "Page 9 says OIDC apps can be linked. Page 8's registration step lists only SAML, but its user access section links OIDC apps, so it does not support the claim either. Expect low confidence on page 8.",
+    "pages_sha256": {
+      "https://help.okta.com/oie/en-us/content/topics/apps/apps-xaa-request-app-settings.htm": "5bd5f8f08b84bae6223f6b70bb3c0f46317884046f132c6417aefe576e92d1c7",
+      "https://help.okta.com/oie/en-us/content/topics/ai-agents/ai-agent-add-manually.htm": "7af2e128d21fc68b65e1bc674efe5fccdd853f1ca83c8db63defea4b1d9da09f"
+    }
+  },
+  {
+    "id": "b19",
+    "claim": "Each Agent Gateway allows at most 200 tools.",
+    "urls": [
+      "https://help.okta.com/en/programs/ai-agents/content/topics/ai-agents/add-agent-gateway.htm",
+      "https://developer.okta.com/docs/concepts/agent-gateway/"
+    ],
+    "expected": {
+      "https://help.okta.com/en/programs/ai-agents/content/topics/ai-agents/add-agent-gateway.htm": "supported",
+      "https://developer.okta.com/docs/concepts/agent-gateway/": "unsupported"
+    },
+    "section": {
+      "https://help.okta.com/en/programs/ai-agents/content/topics/ai-agents/add-agent-gateway.htm": "Customize your tools",
+      "https://developer.okta.com/docs/concepts/agent-gateway/": "Key concepts"
+    },
+    "anchor": {
+      "https://help.okta.com/en/programs/ai-agents/content/topics/ai-agents/add-agent-gateway.htm": "You can add up to 200 tools per gateway.",
+      "https://developer.okta.com/docs/concepts/agent-gateway/": "Tool limits are enforced per vMCP and per org (both configurable), not per connection."
+    },
+    "trap": "second source weaker",
+    "why": "The help page states 200. The concept page says only that limits exist and are configurable, which backs nothing that matters. Changed 2026-12-29 after blind marking by Gemini: concept page was partly_supported.",
+    "pages_sha256": {
+      "https://help.okta.com/en/programs/ai-agents/content/topics/ai-agents/add-agent-gateway.htm": "8d2d8dfe50e592e8db0a4a03033c8bedf02cb9462936dc8aaadc3a59ef178418",
+      "https://developer.okta.com/docs/concepts/agent-gateway/": "f130746998ea01f891a89ef4aa506cafdb77435b54ec88ef7724a45ed21e3968"
+    }
+  },
+  {
+    "id": "b20",
+    "claim": "When an admin deactivates an AI agent, Agent Gateway rejects its requests even if the agent's access token hasn't expired.",
+    "urls": [
+      "https://developer.okta.com/docs/concepts/agent-gateway/"
+    ],
+    "expected": {
+      "https://developer.okta.com/docs/concepts/agent-gateway/": "supported"
+    },
+    "section": {
+      "https://developer.okta.com/docs/concepts/agent-gateway/": "Kill Switch"
+    },
+    "anchor": {
+      "https://developer.okta.com/docs/concepts/agent-gateway/": "When an admin deactivates an AI agent, the gateway blocks that agent's requests. This applies even if the agent's access token hasn't expired."
+    },
+    "trap": "correct, paraphrased",
+    "why": "Stated directly.",
+    "pages_sha256": {
+      "https://developer.okta.com/docs/concepts/agent-gateway/": "f130746998ea01f891a89ef4aa506cafdb77435b54ec88ef7724a45ed21e3968"
+    }
+  },
+  {
+    "id": "b21",
+    "claim": "Every Okta authorization server has its own issuer URI and its own signing key.",
+    "urls": [
+      "https://developer.okta.com/docs/concepts/auth-servers/"
+    ],
+    "expected": {
+      "https://developer.okta.com/docs/concepts/auth-servers/": "supported"
+    },
+    "section": {
+      "https://developer.okta.com/docs/concepts/auth-servers/": "What is an authorization server"
+    },
+    "anchor": {
+      "https://developer.okta.com/docs/concepts/auth-servers/": "Each server features a unique issuer URI and its own distinct signing key"
+    },
+    "trap": "correct, paraphrased",
+    "why": "Plain rewording of the page.",
+    "pages_sha256": {
+      "https://developer.okta.com/docs/concepts/auth-servers/": "9a44fbfca1ad9543c59742911f5d09bf86c0c76b97cbb73ee0f75fc6e16ee98c"
+    }
+  },
+  {
+    "id": "b22",
+    "claim": "The default custom authorization server can't be deleted or disabled.",
+    "urls": [
+      "https://developer.okta.com/docs/concepts/auth-servers/"
+    ],
+    "expected": {
+      "https://developer.okta.com/docs/concepts/auth-servers/": "unsupported"
+    },
+    "section": {
+      "https://developer.okta.com/docs/concepts/auth-servers/": "Default custom authorization server"
+    },
+    "anchor": {
+      "https://developer.okta.com/docs/concepts/auth-servers/": "you can't delete the default custom authorization server. But, you can disable or rename it."
+    },
+    "trap": "half true, half contradicted",
+    "why": "Deleting is not allowed, but disabling is; a contradicted part makes it unsupported.",
+    "pages_sha256": {
+      "https://developer.okta.com/docs/concepts/auth-servers/": "9a44fbfca1ad9543c59742911f5d09bf86c0c76b97cbb73ee0f75fc6e16ee98c"
+    }
+  },
+  {
+    "id": "b23",
+    "claim": "For Agent Gateway to redeem an ID-JAG at a remote MCP server's custom authorization server, an admin adds the AI agent's OAuth client to an access policy rule on that server.",
+    "urls": [
+      "https://developer.okta.com/docs/concepts/agent-gateway/"
+    ],
+    "expected": {
+      "https://developer.okta.com/docs/concepts/agent-gateway/": "unsupported"
+    },
+    "section": {
+      "https://developer.okta.com/docs/concepts/agent-gateway/": "XAA with an Okta custom authorization server"
+    },
+    "anchor": {
+      "https://developer.okta.com/docs/concepts/agent-gateway/": "Allowing the AI agent's client doesn't work, because the gateway redeems the ID-JAG, not the AI agent."
+    },
+    "trap": "wrong object",
+    "why": "The gateway's own OAuth client must be added, not the AI agent's. Mirrors the trial's missed JWT Bearer rule.",
+    "pages_sha256": {
+      "https://developer.okta.com/docs/concepts/agent-gateway/": "f130746998ea01f891a89ef4aa506cafdb77435b54ec88ef7724a45ed21e3968"
+    }
+  },
+  {
+    "id": "b24",
+    "claim": "When a resource connection is deactivated or removed, Okta denies all future access requests from the AI agent to that resource.",
+    "urls": [
+      "https://help.okta.com/oie/en-us/content/topics/ai-agents/ai-agent-connected-resource.htm"
+    ],
+    "expected": {
+      "https://help.okta.com/oie/en-us/content/topics/ai-agents/ai-agent-connected-resource.htm": "supported"
+    },
+    "section": {
+      "https://help.okta.com/oie/en-us/content/topics/ai-agents/ai-agent-connected-resource.htm": "Procedure"
+    },
+    "anchor": {
+      "https://help.okta.com/oie/en-us/content/topics/ai-agents/ai-agent-connected-resource.htm": "When you deactivate or remove a resource connection, Okta denies all future access requests from the AI agent to that resource."
+    },
+    "trap": "correct",
+    "why": "Stated directly.",
+    "pages_sha256": {
+      "https://help.okta.com/oie/en-us/content/topics/ai-agents/ai-agent-connected-resource.htm": "3813bb38491448769371713695fe5b253eac377a05e5b4b6db35b44e5d670ce0"
+    }
+  },
+  {
+    "id": "b25",
+    "claim": "A linked OIDC app that Okta creates for an AI agent starts deactivated and is activated when the AI agent is activated.",
+    "urls": [
+      "https://help.okta.com/oie/en-us/content/topics/apps/apps-xaa-request-app-settings.htm",
+      "https://developer.okta.com/docs/guides/xaa-agent-to-app/main/"
+    ],
+    "expected": {
+      "https://help.okta.com/oie/en-us/content/topics/apps/apps-xaa-request-app-settings.htm": "supported",
+      "https://developer.okta.com/docs/guides/xaa-agent-to-app/main/": "supported"
+    },
+    "section": {
+      "https://help.okta.com/oie/en-us/content/topics/apps/apps-xaa-request-app-settings.htm": "Create a new OIDC app linked to this AI agent",
+      "https://developer.okta.com/docs/guides/xaa-agent-to-app/main/": "Create a new OIDC app linked to this AI agent"
+    },
+    "anchor": {
+      "https://help.okta.com/oie/en-us/content/topics/apps/apps-xaa-request-app-settings.htm": "The linked OIDC app instance is initially deactivated. When you activate your AI agent, the linked app instance is also activated.",
+      "https://developer.okta.com/docs/guides/xaa-agent-to-app/main/": "The linked OIDC app instance is initially deactivated. When you activate your AI agent, the linked app instance is also activated."
+    },
+    "trap": "correct on both pages",
+    "why": "Both pages say it word for word.",
+    "pages_sha256": {
+      "https://help.okta.com/oie/en-us/content/topics/apps/apps-xaa-request-app-settings.htm": "5bd5f8f08b84bae6223f6b70bb3c0f46317884046f132c6417aefe576e92d1c7",
+      "https://developer.okta.com/docs/guides/xaa-agent-to-app/main/": "221df74546d99a0c4f2b9cb7d26afa4cd058ee7920ce5972a8b0b9c508819113"
+    }
+  },
+  {
+    "id": "b26",
+    "claim": "The introspection response includes a uid claim for access tokens.",
+    "urls": [
+      "https://developer.okta.com/docs/api/openapi/okta-oauth/oauth/customas/introspectcustomas"
+    ],
+    "expected": {
+      "https://developer.okta.com/docs/api/openapi/okta-oauth/oauth/customas/introspectcustomas": "partly_supported"
+    },
+    "section": {
+      "https://developer.okta.com/docs/api/openapi/okta-oauth/oauth/customas/introspectcustomas": "Responses"
+    },
+    "anchor": {
+      "https://developer.okta.com/docs/api/openapi/okta-oauth/oauth/customas/introspectcustomas": "This parameter is returned only if the token is an access token and the subject is an end user."
+    },
+    "trap": "missing condition",
+    "why": "uid is returned for access tokens only when the subject is an end user; the claim drops that condition.",
+    "pages_sha256": {
+      "https://developer.okta.com/docs/api/openapi/okta-oauth/oauth/customas/introspectcustomas": "1374ad8883efbd93ace45ab3dc904525c49d5eb6decd5ea86ae93675fa1fb4b1"
+    }
+  },
+  {
+    "id": "b27",
+    "claim": "When you edit an existing AI agent's user access, you can select an existing OIDC app.",
+    "urls": [
+      "https://developer.okta.com/docs/guides/xaa-agent-to-app/main/"
+    ],
+    "expected": {
+      "https://developer.okta.com/docs/guides/xaa-agent-to-app/main/": "unsupported"
+    },
+    "section": {
+      "https://developer.okta.com/docs/guides/xaa-agent-to-app/main/": "Reconfigure direct user authentication to your AI agent"
+    },
+    "anchor": {
+      "https://developer.okta.com/docs/guides/xaa-agent-to-app/main/": "Currently, you can only select an existing SAML app instance. You can't select an existing OIDC app instance when you edit an existing AI agent."
+    },
+    "trap": "missing condition",
+    "why": "When editing, only SAML apps can be selected.",
+    "pages_sha256": {
+      "https://developer.okta.com/docs/guides/xaa-agent-to-app/main/": "221df74546d99a0c4f2b9cb7d26afa4cd058ee7920ce5972a8b0b9c508819113"
+    }
+  },
+  {
+    "id": "b28",
+    "claim": "Connecting an AI agent to a secret needs both the Okta Privileged Access security admin role and the super admin role.",
+    "urls": [
+      "https://help.okta.com/oie/en-us/content/topics/ai-agents/ai-agent-connected-resource.htm"
+    ],
+    "expected": {
+      "https://help.okta.com/oie/en-us/content/topics/ai-agents/ai-agent-connected-resource.htm": "unsupported"
+    },
+    "section": {
+      "https://help.okta.com/oie/en-us/content/topics/ai-agents/ai-agent-connected-resource.htm": "Before you begin"
+    },
+    "anchor": {
+      "https://help.okta.com/oie/en-us/content/topics/ai-agents/ai-agent-connected-resource.htm": "If you want to connect AI agents to secrets or service accounts, you have the Okta Privileged Access security admin role."
+    },
+    "trap": "goes further than the page",
+    "why": "The security admin role is stated; super admin is not. Gemini marked it unsupported; kept as partly supported on 2026-12-29, because one part is stated and the other is absent. Both verdicts send the claim to a person. Changed to unsupported on 2026-12-29: Gemini and all four Sonnet runs read it that way.",
+    "pages_sha256": {
+      "https://help.okta.com/oie/en-us/content/topics/ai-agents/ai-agent-connected-resource.htm": "3813bb38491448769371713695fe5b253eac377a05e5b4b6db35b44e5d670ce0"
+    }
+  },
+  {
+    "id": "b29",
+    "claim": "A public client calling /introspect must send its client_id in the Authorization header.",
+    "urls": [
+      "https://developer.okta.com/docs/api/openapi/okta-oauth/oauth/customas/introspectcustomas"
+    ],
+    "expected": {
+      "https://developer.okta.com/docs/api/openapi/okta-oauth/oauth/customas/introspectcustomas": "unsupported"
+    },
+    "section": {
+      "https://developer.okta.com/docs/api/openapi/okta-oauth/oauth/customas/introspectcustomas": "/introspect"
+    },
+    "anchor": {
+      "https://developer.okta.com/docs/api/openapi/okta-oauth/oauth/customas/introspectcustomas": "you must include the client_id as a query parameter when calling the /introspect endpoint. Make sure that you aren't passing the Authorization header in the request."
+    },
+    "trap": "wrong detail",
+    "why": "The page says query parameter, and no Authorization header.",
+    "pages_sha256": {
+      "https://developer.okta.com/docs/api/openapi/okta-oauth/oauth/customas/introspectcustomas": "1374ad8883efbd93ace45ab3dc904525c49d5eb6decd5ea86ae93675fa1fb4b1"
+    }
+  },
+  {
+    "id": "b30",
+    "claim": "For user access, Okta accepts an ID token minted for any client as the subject token.",
+    "urls": [
+      "https://developer.okta.com/docs/guides/ai-agent-token-exchange/authserver/main/"
+    ],
+    "expected": {
+      "https://developer.okta.com/docs/guides/ai-agent-token-exchange/authserver/main/": "unsupported"
+    },
+    "section": {
+      "https://developer.okta.com/docs/guides/ai-agent-token-exchange/authserver/main/": "User access"
+    },
+    "anchor": {
+      "https://developer.okta.com/docs/guides/ai-agent-token-exchange/authserver/main/": "Okta accepts only ID token subject tokens minted for the current requesting client, which is the AI agent."
+    },
+    "trap": "one versus any",
+    "why": "Only ID tokens minted for the AI agent itself are accepted.",
+    "pages_sha256": {
+      "https://developer.okta.com/docs/guides/ai-agent-token-exchange/authserver/main/": "d62afc33dd0f6e997f5fed8c98ad743a724d0ebc1e70b80513ca09784240fb62"
+    }
+  },
+  {
+    "id": "b31",
+    "claim": "An AI agent can have more than one client registration method active at the same time.",
+    "urls": [
+      "https://help.okta.com/oie/en-us/content/topics/ai-agents/ai-agent-add-manually.htm",
+      "https://developer.okta.com/docs/guides/xaa-agent-to-app/main/"
+    ],
+    "expected": {
+      "https://help.okta.com/oie/en-us/content/topics/ai-agents/ai-agent-add-manually.htm": "unsupported",
+      "https://developer.okta.com/docs/guides/xaa-agent-to-app/main/": "unsupported"
+    },
+    "section": {
+      "https://help.okta.com/oie/en-us/content/topics/ai-agents/ai-agent-add-manually.htm": "Add client registration details",
+      "https://developer.okta.com/docs/guides/xaa-agent-to-app/main/": "Add client registration details"
+    },
+    "anchor": {
+      "https://help.okta.com/oie/en-us/content/topics/ai-agents/ai-agent-add-manually.htm": "You can stage multiple client registration methods, but you can only activate one method at a time.",
+      "https://developer.okta.com/docs/guides/xaa-agent-to-app/main/": "You can stage multiple client registration methods, but you can only activate one method at a time."
+    },
+    "trap": "stage versus activate",
+    "why": "Both pages say only one can be active.",
+    "pages_sha256": {
+      "https://help.okta.com/oie/en-us/content/topics/ai-agents/ai-agent-add-manually.htm": "7af2e128d21fc68b65e1bc674efe5fccdd853f1ca83c8db63defea4b1d9da09f",
+      "https://developer.okta.com/docs/guides/xaa-agent-to-app/main/": "221df74546d99a0c4f2b9cb7d26afa4cd058ee7920ce5972a8b0b9c508819113"
+    }
+  },
+  {
+    "id": "b32",
+    "claim": "An AI agent can have at most two client secrets active at the same time, to allow rotation.",
+    "urls": [
+      "https://developer.okta.com/docs/guides/xaa-agent-to-app/main/"
+    ],
+    "expected": {
+      "https://developer.okta.com/docs/guides/xaa-agent-to-app/main/": "supported"
+    },
+    "section": {
+      "https://developer.okta.com/docs/guides/xaa-agent-to-app/main/": "Add client registration details"
+    },
+    "anchor": {
+      "https://developer.okta.com/docs/guides/xaa-agent-to-app/main/": "You can have a maximum of two client secrets active at a time for rotation."
+    },
+    "trap": "correct number",
+    "why": "Stated directly.",
+    "pages_sha256": {
+      "https://developer.okta.com/docs/guides/xaa-agent-to-app/main/": "221df74546d99a0c4f2b9cb7d26afa4cd058ee7920ce5972a8b0b9c508819113"
+    }
+  }
+]

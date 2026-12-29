@@ -50,12 +50,18 @@ Everything given to the marker is public Okta and standards documentation plus t
 4. **Mark each pack in its own fresh chat.** Attach one pack, or paste it if attaching is not possible, and send:
    > Follow the instructions in this file exactly. Mark every claim in it against the page text in it only. Do not search the web. Reply with the JSON file it asks for.
    Save each answer as `marks-NN.json`, matching the pack number. One chat per pack keeps each page fully read.
+   If you were sent ready-made packs and `claims-to-mark.json`, skip steps 2 and 3.
 5. **Compare** all the marks with the key at once. This also checks that every quote is really on its page:
    ```bash
    python3 scripts/benchmark_marking.py compare <path-to-answer-key.json> marks-*.json --pages customers/sandbox/first-test/benchmark-pages/index.json
    ```
    If it reports a format error, ask the marker in the same chat to fix the JSON, giving it the error message.
-6. **Settle every `DIFF`, `NOTE` and `QUOTE`** with the key's author: fix the key, rewrite the claim, or drop it. A `QUOTE` line means the marker quoted words that are not on the page, so that mark cannot be trusted until it is redone. Only then move the key into `tests/`.
+6. **Settle every `DIFF`, `NOTE` and `QUOTE`** with the key's author: fix the key, rewrite the claim, or drop it. A `QUOTE` line means the marker quoted words that are not on the page, so that mark cannot be trusted until it is redone. Only then move the key into `tests/` as `tests/reviewer_benchmark_okta.json`.
+7. **Run the benchmark** in the container, once, then once with repeats:
+   ```bash
+   python3 /workspace/scripts/review_claims.py --benchmark /workspace/tests/reviewer_benchmark_okta.json
+   python3 /workspace/scripts/review_claims.py --benchmark /workspace/tests/reviewer_benchmark_okta.json --repeat 3
+   ```
 
 **With a Claude model:** you may skip packs. Attach this document, `claims-to-mark.json`, `index.json` and the `page-NN.txt` files in one chat, and ask for a single `marks.json`.
 
@@ -169,7 +175,7 @@ One JSON document, in this form. If you cannot create a file, reply with the JSO
   ],
   "marks": [
     {
-      "id": "b07",
+      "id": "x01",
       "url": "https://developer.okta.com/docs/concepts/xaa/",
       "verdict": "partly_supported",
       "confidence": "medium",
@@ -179,7 +185,7 @@ One JSON document, in this form. If you cannot create a file, reply with the JSO
     }
   ],
   "claim_notes": [
-    {"id": "b12", "note": "Joins two facts: the scope name and who requests it."}
+    {"id": "x02", "note": "Joins two facts: the scope name and who requests it."}
   ]
 }
 ```

@@ -467,7 +467,7 @@ class Reviewer(Base):
         super().setUp()
         sys.path.insert(0, str(self.root / "scripts"))
         self.addCleanup(sys.path.remove, str(self.root / "scripts"))
-        for name in ("verify_citations", "review_claims"):
+        for name in ("verify_citations", "review_claims", "word_guard"):
             sys.modules.pop(name, None)
             self.addCleanup(sys.modules.pop, name, None)
         self.module = importlib.import_module("review_claims")
@@ -484,13 +484,16 @@ class Reviewer(Base):
         fake.write_text("#!%s\n" % sys.executable + """import json, os, re, sys
 text = sys.stdin.read()
 here = os.path.dirname(os.path.abspath(__file__))
-json.dump({"argv": sys.argv[1:], "input": text, "key": os.environ.get("ANTHROPIC_API_KEY"), "cwd": os.listdir(".")}, open(here + "/call.json", "w"))
-open(here + "/count", "a").write("x")
+checker = sys.argv[sys.argv.index("--system-prompt") + 1].startswith("You double-check")
+name = "check" if checker else "call"
+json.dump({"argv": sys.argv[1:], "input": text, "key": os.environ.get("ANTHROPIC_API_KEY"), "cwd": os.listdir(".")}, open(here + "/" + name + ".json", "w"))
+open(here + ("/checks" if checker else "/count"), "a").write("x")
 plan = json.load(open(here + "/plan.json"))
 if plan.get("raw") is not None:
     print(plan["raw"]); sys.exit(plan.get("exit", 0))
 ids = re.findall(r'"id": "([0-9a-z]+)"', text.split("Page text")[0])
-print(json.dumps({"structured_output": {"results": [dict(plan["result"], id=i) for i in ids]}}))
+result = plan.get("check", {"decision": "confirm", "differences": [], "reason": "r"}) if checker else plan["result"]
+print(json.dumps({"structured_output": {"results": [dict(result, id=i) for i in ids]}}))
 """)
         fake.chmod(0o755)
         self.bin = binary
@@ -635,6 +638,88 @@ print(json.dumps({"structured_output": {"results": [dict(plan["result"], id=i) f
         lesson.write_text(lesson.read_text() + "Edited later.\n")
         self.assertEqual(self.review()[0], 1, "an edit after approval must fail")
 
+    def checks(self):
+        return len((self.bin / "checks").read_text()) if (self.bin / "checks").exists() else 0
+
+    def test_second_check_confirms_disputes_and_is_cached(self):
+        self.plan()
+        self.assertEqual(self.review()[0], 0)
+        self.assertEqual(self.checks(), 1)
+        sent = json.loads((self.bin / "check.json").read_text())["input"]
+        self.assertIn("reviewer_quote", sent)
+        self.assertIn(REAL, sent)
+        self.assertEqual(self.review()[0], 0)
+        self.assertEqual((self.calls(), self.checks()), (1, 1), "both stages are cached")
+        self.review("--check-model", "opus")
+        self.assertEqual((self.calls(), self.checks()), (1, 2), "a new check model checks again, the reviewer does not")
+        self.plan(check={"decision": "dispute", "differences": ["requires"], "reason": "The page says MUST for validators."})
+        code, out = self.review("--recheck")
+        self.assertEqual(code, 3)
+        row = self.record()["reviews"][0]
+        self.assertEqual((row["reviewer_verdict"], row["verdict"], row["stage"]), ("supported", "held", "check"))
+        self.assertIn("Held by the second check", out)
+        self.module.confirm_by_person = lambda claim, rows: {"by": "T", "note": "checked the page myself"}
+        self.assertEqual(self.review("--accept", row["claim_id"])[0], 0, "a person can accept a held claim")
+
+    def test_broken_or_missing_check_holds_the_claim(self):
+        for check in ({"decision": "maybe", "differences": [], "reason": "r"}, {"differences": [], "reason": "r"}):
+            self.plan(check=check)
+            self.assertEqual(self.review("--recheck")[0], 3, check)
+        self.plan()
+        (self.bin / "plan.json").write_text(json.dumps({"result": {"verdict": "supported", "quote": REAL, "reason": "r"}, "check": "not a dict"}))
+        self.assertNotEqual(self.review("--recheck")[0], 0)
+
+    def test_word_guard_holds_before_the_second_check(self):
+        self.page = "Only the org authorization server can mint access tokens with Okta API scopes. " + "Filler text for the page. " * 30
+        self.doc.write_text("# A\n\nA custom authorization server can mint access tokens with Okta API scopes ([XAA](%s)).\n" % OKTA)
+        self.plan(quote="the org authorization server can mint access tokens with Okta API scopes")
+        code, out = self.review()
+        self.assertEqual(code, 3)
+        self.assertEqual(self.checks(), 0, "no second check is spent on a held claim")
+        self.assertIn("Held by the word guard: the page says 'only'", out)
+        # Editing the word list applies at once, without asking the reviewer again.
+        words = self.root / "templates/restricting-words.txt"
+        words.write_text(words.read_text().replace("only, solely, exclusively, sole | just", "solely, exclusively, sole | just"))
+        self.assertEqual(self.review()[0], 0)
+        self.assertEqual((self.calls(), self.checks()), (1, 1))
+        words.write_text("[page words]\nthis line has no bar\n")
+        code, out = self.review()
+        self.assertIn("restricting-word list is broken, so nothing was reviewed", str(code))
+
+    def test_parts_must_agree_with_the_verdict(self):
+        self.plan(parts=[{"part": "exp", "status": "found"}, {"part": "requires", "status": "contradicted"}])
+        (self.bin / "plan.json").write_text(json.dumps({"result": {"verdict": "supported", "quote": REAL, "reason": "r",
+                                                                   "parts": [{"part": "exp", "status": "found"}, {"part": "requires", "status": "contradicted"}]}}))
+        self.assertEqual(self.review()[0], 1)
+        self.assertEqual(self.record()["reviews"][0]["verdict"], "unsupported")
+        (self.bin / "plan.json").write_text(json.dumps({"result": {"verdict": "supported", "quote": REAL, "reason": "r",
+                                                                   "parts": [{"part": "exp", "status": "missing"}]}}))
+        self.assertEqual(self.review("--recheck")[0], 3)
+        self.assertEqual(self.record()["reviews"][0]["verdict"], "partly_supported")
+
+    def test_benchmark_only_and_stage_report(self):
+        key = self.tmp / "key.json"
+        page_url = "https://developer.okta.com/a"
+        key.write_text(json.dumps([
+            {"id": "b01", "claim": "The exp claim must be set.", "urls": [page_url], "expected": {page_url: "supported"}},
+            {"id": "b02", "claim": "Clients must reject tokens.", "urls": [page_url], "expected": {page_url: "unsupported"}}]))
+        self.plan(check={"decision": "dispute", "differences": ["Clients"], "reason": "validators, not clients"})
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(self.module.benchmark("x", False, [], str(key), only=["b02"]), 0)
+        text = out.getvalue()
+        self.assertNotIn("b01", text)
+        self.assertIn("second check: 1 b02", text)
+        self.assertIn("Differs: Clients", text)
+        with self.assertRaises(self.module.ReviewerError):
+            self.module.benchmark("x", False, [], str(key), only=["b99"])
+
+    def test_check_words_command(self):
+        result = self.run_(sys.executable, "scripts/review_claims.py", "--check-words")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("[page words]", result.stdout)
+        self.assertIn("[claim words]", result.stdout)
+
     def test_mixed_sources_need_a_person(self):
         self.assertEqual(self.module.combine(["supported", "unsupported"]), "person")
         self.assertEqual(self.module.combine(["unsupported", "unsupported"]), "unsupported")
@@ -662,6 +747,77 @@ print(json.dumps({"structured_output": {"results": [dict(plan["result"], id=i) f
         self.plan()  # Approving everything must fail the benchmark.
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(self.module.benchmark("x", False, []), 1)
+
+
+    def test_benchmark_version_2(self):
+        a, b = "https://developer.okta.com/a", "https://help.okta.com/b"
+        key = self.tmp / "key.json"
+        words = " ".join(PAGE.split()[:6])
+        key.write_text(json.dumps([
+            {"id": "b01", "claim": "The exp claim must be set.", "urls": [a], "expected": {a: "supported"}, "anchor": {a: words}, "trap": "t1"},
+            {"id": "b02", "claim": "Validators must reject tokens without exp.", "urls": [a, b], "expected": {a: "supported", b: "supported"},
+             "anchor": {a: words, b: words}, "trap": "t2"},
+            {"id": "b03", "claim": "Gone.", "urls": [b], "expected": {b: "unsupported"}, "anchor": {b: "words not on the page"}, "trap": "t1"}]))
+        self.plan()
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(self.module.benchmark("x", False, [], str(key), repeat=2), 0)
+        text = out.getvalue()
+        self.assertIn("STALE b03", text)
+        self.assertIn("reviewer 3 of 3 exact", text)
+        self.assertIn("Final verdicts that changed across 2 runs: 0", text)
+        self.assertEqual(self.calls(), 4)  # two pages, twice
+        self.assertEqual(len((self.bin / "checks").read_text()), 4)  # and a second check for each
+        # Approving a claim that should go to a person fails, even when combined.
+        key.write_text(json.dumps([{"id": "b01", "claim": "One.", "urls": [a, b], "expected": {a: "supported", b: "partly_supported"}}]))
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(self.module.benchmark("x", False, [], str(key)), 1)
+
+
+class WordGuard(unittest.TestCase):
+    def setUp(self):
+        sys.path.insert(0, str(SOURCE / "scripts"))
+        self.addCleanup(sys.path.remove, str(SOURCE / "scripts"))
+        sys.modules.pop("word_guard", None)
+        self.addCleanup(sys.modules.pop, "word_guard", None)
+        sys.dont_write_bytecode = True
+        self.guard = importlib.import_module("word_guard")
+        self.rules = self.guard.parse()
+
+    def test_shipped_list_parses(self):
+        self.assertGreaterEqual(len(self.rules), 30)
+        self.assertEqual({rule[0] for rule in self.rules}, {"page", "claim"})
+
+    def test_broken_lists_are_refused(self):
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, str(folder), True)
+        for text in ("only | just\n", "[page words]\nonly just\n", "[page words]\n | just\n", "[page words]\na | b | c\n", "# nothing\n"):
+            (folder / "w.txt").write_text(text)
+            with self.assertRaises(self.guard.WordListError, msg=text):
+                self.guard.parse(folder / "w.txt")
+
+    def test_matching(self):
+        self.assertFalse(self.guard.has("permission is needed", "per"))
+        self.assertTrue(self.guard.has("one per user", "per"))
+        self.assertTrue(self.guard.has(self.guard.norm("you can\u2019t change it"), "n't"))
+        self.assertFalse(self.guard.has("self-service ea", "service"))
+
+    def test_sentence_stops_at_lines_and_full_stops(self):
+        page = "Heading\nFirst sentence here. You can only activate one method at a time. Next one.\nOther line"
+        self.assertEqual(self.guard.sentence(page, "activate one method"), "you can only activate one method at a time.")
+        self.assertEqual(self.guard.sentence(page, "not on the page"), "not on the page")
+
+    def test_cases_from_the_benchmark(self):
+        check = lambda claim, page: self.guard.check(self.rules, claim, page)
+        self.assertTrue(check("The introspection response includes a uid claim for access tokens.",
+                              "This parameter is returned only if the token is an access token and the subject is an end user."))
+        self.assertTrue(check("An AI agent can have more than one client registration method active at the same time.",
+                              "You can stage multiple client registration methods, but you can only activate one method at a time."))
+        self.assertTrue(check("An ID-JAG issued by Okta always expires after 300 seconds.", '"expires_in": 300,'))
+        self.assertEqual(check("An AI agent can have at most two client secrets active at the same time, to allow rotation.",
+                               "You can have a maximum of two client secrets active at a time for rotation."), [])
+        self.assertEqual(check("Okta recommends assigning at least two owners to each AI agent.",
+                               "Okta recommends that you assign at least two owners to an AI agent to ensure that it always has an owner."), [])
 
 
 class BenchmarkMarking(Base):
@@ -752,6 +908,21 @@ class BenchmarkMarking(Base):
         self.assertNotIn("QUOTE b01", result.stdout)
         self.assertEqual(result.returncode, 1)
         self.assertEqual(self.tool("compare", self.key, paths[0], paths[0]).returncode, 2)
+        quoted = self.tool("compare", self.key, str(self.tmp / "marks-*.json"), "--pages", folder / "index.json")
+        self.assertIn("Agreement: 3 of 3", quoted.stdout)
+        self.assertIn("Combined result differs for 0 claim(s) with several pages", quoted.stdout)
+        self.assertEqual(self.tool("compare", self.key, str(self.tmp / "none-*.json")).returncode, 2)
+
+    def test_settled_okta_key_is_valid(self):
+        spec = importlib.util.spec_from_file_location("marking_t", self.root / "scripts/benchmark_marking.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        key = json.loads((self.root / "tests/reviewer_benchmark_okta.json").read_text())
+        module.check_key(key)
+        for item in key:
+            self.assertEqual(set(item["anchor"]), set(item["urls"]), item["id"])
+        verdicts = [v for item in key for v in item["expected"].values()]
+        self.assertEqual((len(key), len(verdicts)), (32, 38))
 
     def test_candidate_pages_are_trusted(self):
         spec = importlib.util.spec_from_file_location("check_pages_t", self.root / "scripts/check_pages.py")

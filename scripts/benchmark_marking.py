@@ -21,6 +21,7 @@ Answer key format: a JSON list of
 Marks format: see the instructions document.
 """
 import argparse
+import glob
 import json
 import re
 import sys
@@ -128,9 +129,20 @@ def squash(text):
     return re.sub(r"\s+", " ", text).strip()
 
 
+def expand(paths):
+    """Expand * and ? here too, because a quoted path keeps them unexpanded."""
+    out = []
+    for path in paths:
+        found = sorted(glob.glob(path)) if any(ch in path for ch in "*?[") else [path]
+        if not found:
+            raise Problem("no files match %s" % path)
+        out += found
+    return out
+
+
 def merge(paths):
     merged = {"marks": [], "claim_notes": [], "pages": [], "marker": []}
-    for path in paths:
+    for path in expand(paths):
         part = load(path)
         if not isinstance(part, dict) or not isinstance(part.get("marks"), list):
             raise Problem("%s must be an object with a 'marks' list" % path)
@@ -187,12 +199,13 @@ def compare(key_path, marks_paths, pages_path=None):
             mark, want = found[name, url], item["expected"][url]
             if mark["verdict"] != want:
                 rows.append((name, url, want, mark["verdict"], mark["confidence"], mark.get("reason", "")))
-        if combine(theirs) != combine(list(item["expected"].values())):
+        # Only claims with several pages have a combined result worth comparing.
+        if len(item["urls"]) > 1 and combine(theirs) != combine(list(item["expected"].values())):
             combined_differs += 1
         if marks_note(name, marks):
             flagged.append((name, marks_note(name, marks)))
     total = sum(len(item["urls"]) for item in key.values())
-    print("Agreement: %d of %d claim and page pairs. Combined result differs for %d claim(s).\n"
+    print("Agreement: %d of %d claim and page pairs. Combined result differs for %d claim(s) with several pages.\n"
           % (total - len(rows), total, combined_differs))
     for name, url, want, got, confidence, reason in rows:
         print("DIFF %s  key %-16s marker %-16s (%s confidence)\n     %s\n     Marker: %s\n" % (name, want, got, confidence, url, reason))

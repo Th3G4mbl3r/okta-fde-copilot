@@ -256,3 +256,6 @@ Every AI assistant operating anywhere inside `<COPILOT_ROOT>` MUST obey these Gi
 | 2026-12-29 | Version 13: reasons for Gemini's decisions recorded, IDE note (D25) | |
 | 2026-12-29 | Version 14: page check and blind marking for the reviewer benchmark (D26) | |
 | 2026-12-29 | Version 15: any assistant can mark the benchmark, one page per pack, with quote checks (D27) | |
+| 2026-12-29 | Version 16: the benchmark reads claims that cite several pages, with anchors, trap scores and repeats (D28) | |
+| 2026-12-29 | Version 17: Okta-page answer key settled after blind marking, compare fixes (D29) | |
+| 2026-12-29 | Version 18: claims pass a stricter reviewer, a word guard and a second check (D30) | A single reviewer verdict of supported |

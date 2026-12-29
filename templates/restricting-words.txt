@@ -1,0 +1,86 @@
+# Restricting words for the claim reviewer's word guard (stage D).
+#
+# The guard compares a claim with the sentence on the page that holds the
+# reviewer's quote. It can only send a claim to a person; it never approves one.
+# Edit this file to add, change or remove rules. It applies to every project at
+# once. After editing, run:  python3 scripts/review_claims.py --check-words
+#
+# FORMAT
+#   One rule per line:   words to look for | words that satisfy the rule
+#   - Several words before the "|", separated by commas, form one group.
+#   - The words before the "|" always satisfy the rule too, so you need not
+#     repeat them after it. The part after the "|" may be empty.
+#   - Matching ignores case, treats curly and straight apostrophes alike, and
+#     matches whole words or phrases only ("per" does not match "permission").
+#   - "n't" is the one exception: it matches the end of a word (don't, can't).
+#   - Lines starting with # and blank lines are ignored.
+#
+# TWO SECTIONS
+#   [page words]   If the PAGE sentence has one of these and the CLAIM has none
+#                  of them, nor any word after the "|", the claim goes to a person.
+#                  Catches a claim that drops a restriction the page makes.
+#   [claim words]  If the CLAIM has one of these and the PAGE sentence has none
+#                  of them, nor any word after the "|", the claim goes to a person.
+#                  Catches a claim that is stronger than the page.
+#
+# WHAT IS LEFT OUT ON PURPOSE
+#   Very common words such as if, when, all, any, each, can and may are not page
+#   words: almost every sentence has one, so the guard would stop most claims.
+#   The reviewer's own instructions and the second check cover them.
+
+[page words]
+
+# --- Exclusivity
+only, solely, exclusively, sole | just, alone, a single, no other, at most one
+one at a time, at a time | at any one time, at any given time, at the same time, simultaneously, concurrently
+
+# --- Conditions and exceptions
+only if, only when, if and only if | provided that, as long as, on condition that, requires, required, only
+unless, except, except for, other than, excluding | but not, apart from, without, not when
+provided that, as long as, on condition that | only if, only when, if, requires, required
+depends on, depending on, varies by | depends, depending, varies, vary
+some, certain | not all, a few, sometimes, may, can, some cases
+
+# --- Numbers and limits
+at most, up to, no more than, maximum, a maximum of, limited to, limit of, cap of | max, maximum, limit, limited, cap, at most, up to, no more than, or fewer
+at least, minimum, a minimum of, no fewer than, or more | min, minimum, at least, or more, no fewer than
+exactly, precisely | exactly, precisely, only
+per | each, every
+
+# --- Obligation (MUST, SHOULD, MAY)
+must, shall, is required, are required, required, mandatory, requires | must, shall, required, requires, require, mandatory, need, needs, has to, have to, necessary, only, rejects, rejected, denies, denied, fails, otherwise
+must not, shall not, may not, prohibited, forbidden, not allowed, not permitted | must not, shall not, may not, cannot, can't, prohibited, forbidden, disallowed, not allowed, not permitted, never
+should, recommended, recommends, suggested | should, recommend, recommended, recommends, suggested, best practice, advised
+should not, not recommended, discouraged | should not, shouldn't, not recommended, discouraged, avoid
+optional, optionally | optional, optionally, may, can, not required, if needed, if you want
+
+# --- Negation
+not, n't, never, cannot, no longer, neither, nor, none, no | not, n't, never, cannot, no, none, nor, neither, without, unable, prohibited, forbidden, disallowed, fails, rejects, denies, blocks, refuses
+
+# --- Release status and change
+early access, ea, beta, preview, limited availability, self-service ea | early access, ea, beta, preview, limited availability, not generally available
+deprecated, deprecation, legacy, end of life, end-of-life | deprecated, legacy, end of life, end-of-life, retired, removed
+currently, at present, for now, at this time | currently, now, at present, as of, today, at this time, for now
+initially, at first, by default | initially, at first, by default, default, starts, start, newly
+
+# --- Hedges and examples (the page is less certain than a flat statement)
+typically, usually, generally, normally, commonly, often, in most cases | typically, usually, generally, normally, commonly, often, most, can, may, tends to
+for example, e.g., such as, for instance | for example, e.g., such as, for instance, example, including, like
+approximately, roughly, an estimated | approximately, about, around, roughly, up to, at most
+
+[claim words]
+
+# --- Absolute words the page must also support
+always, in all cases, every time | always, every, all, each, in all cases, must, required
+never, in no case | never, not, n't, cannot, no, none, must not
+all, every | all, every, each, any, whole
+any | any, all, every, each, regardless
+instantly, immediately, at once, in real time, real-time | instantly, immediately, at once, real time, real-time, synchronously
+automatically, automatic | automatically, automatic, auto
+guaranteed, guarantees, guarantee, ensures | guarantee, guaranteed, ensures, ensure, always
+unlimited, no limit, without limit | unlimited, no limit, without limit
+only, solely, exclusively | only, solely, exclusively, sole, just, a single
+
+# --- Obligation the page must also state
+must, required, requires, mandatory, has to, have to | must, shall, required, requires, require, mandatory, need, needs, has to, have to, necessary
+must not, cannot, can't, prohibited, forbidden | must not, cannot, n't, not, never, prohibited, forbidden, disallowed, no

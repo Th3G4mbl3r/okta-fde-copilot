@@ -40,6 +40,11 @@ Why this workspace is the way it is: what was asked, what was decided, which alt
 | 24 | A detailed plan for P5, with alternatives and a cost-benefit analysis | Options A to E given in chat. Claude recommended B |
 | 25 | Chose option C, and asked for step 0 plus instructions for a separate agent to mark every claim without seeing the answers | Version 14 (D26) |
 | 26 | Can the independent marker be a different assistant, such as ChatGPT or Gemini? Update the steps and guide. Then sent the step 0 results | Yes. Version 15 (D27) |
+| 27 | Commit done (the earlier test error came from running in the wrong folder) | Claude wrote the claims and the answer key. Version 16 (D28) |
+| 28 | Gemini's marks: 34 of 38 pairs agreed. Asked how to settle the four differences and two notes | Claude proposed changes |
+| 29 | "yeah you can proceed" | Key settled and added to `tests/`. Version 17 (D29) |
+| 30 | Benchmark results: two false claims approved, seven verdicts changing between runs | Claude diagnosed the pattern and proposed options A to D |
+| 31 | Build A and D, add C, and make the word list easy to change. Show the plan first; then write the word list; then build | Version 18 (D30) |
 
 ---
 
@@ -302,6 +307,42 @@ Neither export records rejected alternatives beyond G1 and G4.
 - **Step 0 result, 2026-12-29:** all 12 candidate pages can be read by the reviewer. The six developer.okta.com pages were flagged because their menus contain "Loading...". Claude read the saved text: the content is complete, so the warning now applies only to short pages. The help.okta.com pages are short (2,300 to 9,700 characters), mostly menus around a small body.
 - **Found by the tests:** the version 14 commit subject given in chat was 73 characters, over the limit of 72, so the commit check would refuse it. The guide now has a shorter subject.
 
+### D28. Version 16: Okta-page claims written, and the benchmark reads them
+- **Date:** 2026-12-29
+- **Decided by:** Claude, following the plan the user chose (P5, option C).
+- **Claims:** 32 claims on all 12 saved pages, giving 38 claim and page pairs: 15 should be supported, 17 unsupported and 6 partly supported. Six claims cite two pages. Each answer has the section, an anchor quote and a trap type. All 38 anchor quotes were checked by script against the saved text.
+- **Traps included:** wrong object or party, wrong unit (the 250 ID-JAG limit per org instead of per user and resource app), an example taken as a rule (a 300-second ID-JAG), required versus optional (tenant ID), stage versus activate, instant versus within seconds (Kill Switch), the trial's missed JWT Bearer rule (the gateway's client, not the AI agent's), the trial's false "existing OIDC app can't be linked" claim, and a second source that is weaker than the first.
+- **The key is not in the workspace.** It was sent in its own zip, to stay outside until marking is settled. Then it becomes `tests/reviewer_benchmark_okta.json`. The original 20 claims stay in `tests/reviewer_benchmark.json`.
+- **Benchmark changes:** `--benchmark [FILE]` reads either format. Claims can cite several pages and are scored per page and combined. A pair whose anchor quote is no longer on the page is left out as stale. Results are shown by trap type. `--repeat N` lists verdicts that change between runs. The pass bar now also needs at most two changed verdicts, and a combined approval of a claim that should go to a person counts as a wrong approval.
+- **Known weak spots in the key:** the 300-second claim (partly supported, because the number appears only in an example) and page 8 in the OIDC-linking claim (the page contradicts itself between sections) are the most debatable. The marker's view settles them.
+- **Tested here:** a perfect stand-in reviewer scored 38 of 38 on the real saved pages, with nothing stale. The real reviewer has not been run.
+
+### D29. Version 17: the Okta-page answer key is settled
+- **Date:** 2026-12-29
+- **Decided by:** User approved Claude's proposals.
+- **Blind marking result:** Gemini marked all 12 packs. It agreed on 34 of 38 pairs, and every quote it gave was found on its page. All four differences went one way: Claude's key said partly supported where Gemini said unsupported. Gemini never approved a claim the key rejected, or the reverse.
+- **Changed to unsupported:** b08 (the 300-second ID-JAG appears only in an example), b12 on the token exchange guide (its closed list of subject token types excludes refresh tokens, so part of the claim is contradicted, which Claude had missed), and b19 on the Agent Gateway concept page (the number is the whole claim, and that page gives none).
+- **Kept as partly supported:** b28 (one role is stated, the other is absent). Both verdicts send the claim to a person.
+- **Notes kept as written:** b09 joins two facts on purpose, because the wrong number is the trap. b18: page 8, `ai-agent-add-manually.htm`, contradicts itself: its registration steps offer only existing SAML apps, but its user access section links OIDC apps. Gemini agreed with the key. This is an Okta documentation fault worth reporting to Okta, and the same kind of page caused the trial's false claim.
+- **Finding:** two different models (Sonnet in the first benchmark, Gemini here) read "partly supported" more strictly than Claude's key did. The key now has 3 partly supported pairs instead of 6. The reviewer prompt was not changed, because both verdicts stop a claim from passing on its own.
+- **Tool fixes:** `compare` expands `*` itself, so a quoted path works. Its combined count now covers only claims with several pages; it had counted single-page claims too.
+- **Key:** `tests/reviewer_benchmark_okta.json`, 32 claims and 38 pairs: 15 supported, 20 unsupported, 3 partly supported.
+
+### D30. Version 18: three stages before a claim counts as supported
+- **Date:** 2026-12-29
+- **Decided by:** User chose A, C and D, and asked for an editable word list. Claude designed them.
+- **Why:** on the Okta-page benchmark (D28, D29), Sonnet approved false claims in four runs: b16 ("only a custom authorization server", where the page says only the org one) in 3 of 4, b26 (uid "for access tokens", where the page says only if the subject is an end user) in 3 of 4, and b31 ("more than one method active", where the page says only one at a time) in 1 of 4. Each differed from a page sentence by one restricting word or condition. Seven verdicts changed between runs.
+- **A, reviewer version 3:** the reviewer splits each claim into parts, including every restricting word, number, party and object, marks each found, missing or contradicted, and derives the verdict: any contradicted part makes it unsupported. The script checks the verdict agrees with the parts. Saved verdicts from version 2 are not reused, so each project's next review asks again once. A person's acceptances are kept, because they depend on the page, not the reviewer version.
+- **D, word guard:** no AI. `templates/restricting-words.txt` holds the rules, in two sections: page words a claim must not drop, and claim words the page must also say. The user edits it; it applies to every project at once; `--check-words` validates it, and the reviewer refuses to run with a broken list. On the benchmark's anchor quotes it held none of the 15 true pairs, and it would stop 15 of the 23 false or partly true pairs if the reviewer approved everything. It misses b16, because both sentences say "only".
+- **C, second check:** a fresh call per page, only for claims still supported, told to hunt for what the reviewer missed. It must confirm, or the claim is held. `--check-model` lets it use a different model. Results are cached with the reviewer's quote and the model.
+- **Order:** A, then D, then C, so a claim the free guard stops costs no second call. No stage can approve what an earlier stage did not.
+- **Outcome name:** a claim the reviewer approved but D or C stopped is `held`. It goes to a person, like partly supported.
+- **Benchmark:** prints quote, reason, parts not found, guard rule and the check's named differences for every difference; reports which stage stopped each wrong approval and which true claims were held by mistake; `--only` reruns chosen claims. The pass bar now counts only verdicts that move in or out of `supported` across repeats, because a change between partly supported and unsupported still sends the claim to a person.
+- **b28** changed to unsupported in the key: Gemini and all four Sonnet runs read it that way.
+- **Alternatives considered:** Opus as the reviewer (B, kept as a later step), running the reviewer twice (rejected: b16 was approved 3 times in 4, so two runs would often both approve it).
+- **Cost:** roughly one extra call per page with a supported claim.
+- **Not yet proven:** the real reviewer has not been run with these stages.
+
 ---
 
 ## 4. Findings that changed the design
@@ -324,6 +365,9 @@ Neither export records rejected alternatives beyond G1 and G4.
 | Trial: the reviewer passed a false claim ("an existing OIDC app can't be linked") because another Okta page disagreed with the one cited | Trial | D22 conflicting sources section |
 | Trial: accepted claims were recorded as decided by `agent` | `claim-review.json` | D22 |
 | Trial: the Second Brain session stopped on an unlisted name and on a paragraph describing the customer, without repeating either | Trial | Brief warning in `brain.py` |
+| Okta-page benchmark: Sonnet approved false claims that differed from the page by one restricting word ("only", "only if", "only … at a time"), and seven verdicts changed between runs | Container runs on 2026-12-29, with `--repeat 3` | D30: stricter reviewer, word guard and second check |
+| Blind marking: Gemini agreed with Claude's answer key on 34 of 38 pairs. All four differences were Claude calling claims partly supported that were better called unsupported | Gemini, 12 packs, 2026-12-29 | Key corrected (D29) |
+| Okta's page `ai-agent-add-manually.htm` contradicts itself on whether an existing OIDC app can be linked | Saved page text, 2026-12-29 | Report to Okta. Cite the section that applies, not the page as a whole |
 | Trial: both published lessons were general, cited public sources and contained nothing identifying | Read in full, 2026-12-24 | No change needed |
 | Link check, 2026-12-24: 68 of 69 catalog links open the expected page. `developer.okta.com/docs/concepts/agent-gateway/` could not be checked, because the site blocks Claude's web reader there; it is not known to be broken. The two MCP pages were read from a copy dated 2026-10-27 | Claude's web reader, and `verify_citations.py --links` for GitHub | Recorded. ~~The Agent Gateway page needs checking in a browser~~ Checked by the user in a browser, 2026-12-29: correct page (D25) |
 | The identity-chaining draft is now RFC 10092. RFC 10070 (November 2026) updates RFC 7523: the authorization server must reject a JWT unless its own issuer identifier is the only audience value | rfc-editor.org, read 2026-12-24 | Catalog updated. Relevant to ID-JAG designs, which build on RFC 7523 |
@@ -361,6 +405,9 @@ Neither export records rejected alternatives beyond G1 and G4.
 - The private-repository check was tested against a public and a missing GitHub repository, and with local stand-ins. It has not been tried against a real private customer repository or a host other than GitHub.
 - ~~No customer project, real or fictional, has been taken through all the gates.~~ Superseded 2026-12-24: a fictional project passed every gate, without an Okta org.
 - Version 10 was tested here only, with 61 copilot tests and 22 Second Brain tests. Observation citations have not been used in a real project.
+- Version 18 was tested here with 84 copilot tests, with a stand-in `claude`. The new stages have not run with the real reviewer.
+- Version 17 was tested here with 73 copilot tests. The settled key has not yet been run against the real reviewer.
+- Version 16 was tested here with 72 copilot tests. The new benchmark key has not been marked or run against the real reviewer.
 - Version 15 was tested here with 71 copilot tests. Packs and quote checks have not been used with ChatGPT or Gemini yet.
 - Version 14 was tested here with 69 copilot tests. `check_pages.py` was tried here on a GitHub page only, because Okta's sites cannot be reached from Claude's workspace.
 - Version 12 was tested here with 66 copilot tests.
@@ -383,7 +430,7 @@ Discussed during the work. Items built are struck through and kept. Roughly in o
 | :--- | :--- | :--- |
 | P3 | Search other official pages automatically for each key decision, not only by instruction | The trial's false "can't be linked" claim passed review |
 | ~~P4~~ | **Built in version 11.** Keep a person's acceptance when a page changes but the quoted passage is still there | Version 10 does this for supported verdicts only |
-| P5 | Extend the benchmark to Okta documentation pages and to claims with several sources | **In progress (D26, D27).** Step 0 done: all 12 pages readable. Blind marking built; claims next |
+| P5 | Extend the benchmark to Okta documentation pages and to claims with several sources | **In progress (D26 to D30).** First run failed (two false approvals). Version 18 adds three stages; waiting for the rerun |
 | ~~P6~~ | **Built in version 11.** Check that the handoff guide matches the files in `poc/` | The reviewer checks pages, not the POC |
 
 **Catalog and links**

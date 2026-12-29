@@ -160,12 +160,28 @@ The Second Brain is a separate folder and repository. Add its own update first, 
 python3 <COPILOT_ROOT>/scripts/review_claims.py handoff-guide.md references.json
 ```
 
-This checks links, sources and missing citations. Then a separate agent judges whether each cited page supports its claim, using `claude -p` and your Claude plan. Results are saved in `claim-review.json`.
+This checks links, sources and missing citations. Then each claim passes three stages, using `claude -p` and your Claude plan:
 
-- **Before relying on it,** run `python3 scripts/review_claims.py --benchmark`. It scores the reviewer on 20 claims with known answers.
+1. **Reviewer:** a separate agent splits the claim into parts and judges each against the cited page.
+2. **Word guard:** no AI. It compares the claim with the page's sentence, using the list in `templates/restricting-words.txt`. If the page says "only", "at a time", "must" and so on, and the claim drops it, the claim is held. It also holds a claim that says "always", "instantly" and so on when the page does not.
+3. **Second check:** a fresh agent looks again at every claim still supported, hunting for anything the first one missed.
+
+A claim stopped at stage 2 or 3 is marked `held` and goes to a person, like a partly supported one. Results, including which stage decided, are saved in `claim-review.json`. Use `--check-model opus` for a stronger second check.
+
+### Edit the restricting-word list
+
+`templates/restricting-words.txt` explains its own format at the top: one rule per line, `words to look for | words that satisfy the rule`, in a `[page words]` or a `[claim words]` section. A change applies to every project the next time the reviewer runs; nothing needs copying. After editing:
+
+```bash
+python3 scripts/review_claims.py --check-words
+```
+
+It reports a broken line, and the reviewer refuses to run until the list is fixed. If a rule holds too many true claims, add the claim's wording after the `|`. If false claims get through, add a rule. Commit the file like any other core change.
+
+- **Before relying on it,** run `python3 scripts/review_claims.py --benchmark`. It scores the reviewer on 20 claims with known answers. Once settled, `--benchmark tests/reviewer_benchmark_okta.json` adds 32 claims on Okta's own pages; add `--repeat 3` to see whether verdicts change between runs.
 - **Extending the benchmark:** `scripts/check_pages.py` checks which pages the reviewer can read. New answers are checked blind by a second agent, which can be ChatGPT, Gemini or Claude, following `docs/benchmark-marking-instructions.md`.
 - **To accept a claim the reviewer could not confirm,** run the command with `--accept <claim-id>` in your own terminal.
-- **It can be wrong.** Skim the results before a guide goes to a customer.
+- **It can be wrong.** The Okta-page benchmark showed the reviewer alone approving false claims that differed from the page by one word, such as "only". The word guard and second check were added for that. Skim the results before a guide goes to a customer.
 
 You need Claude Code 2.1.259 or later. For the citation checks alone, use `verify_citations.py`.
 
