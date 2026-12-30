@@ -263,3 +263,4 @@ Every AI assistant operating anywhere inside `<COPILOT_ROOT>` MUST obey these Gi
 | 2026-12-29 | Version 19: every benchmark run scored; the word guard checks the quote's clause; keys aligned with reviewer version 3 (D31) | |
 | 2026-12-29 | Version 20: benchmark results recorded, P5 closed (D32) | |
 | 2026-12-29 | Version 21: trusted sources per customer, `trust-source.sh`, excluded folders, AWS, Microsoft Learn and Google Cloud documentation trusted (D33) | A single global list edited by hand |
+| 2026-12-30 | Version 22: `.gitignore` ignores zip files (D34) | |

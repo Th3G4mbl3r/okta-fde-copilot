@@ -53,6 +53,7 @@ Why this workspace is the way it is: what was asked, what was decided, which alt
 | 37 | What next, and can extra sources be trusted globally or per project? | Global only; per-project not supported. Options A to C |
 | 38 | Plan option B; add AWS, Azure and Google Cloud documentation | Plan and proposed entries given |
 | 39 | "Go ahead and build. I am ok with all 3 recommendations from you." | Version 21 (D33) |
+| 40 | Ignore the zip files Claude creates, in `.gitignore` | Version 22 (D34) |
 
 ---
 
@@ -390,6 +391,12 @@ Neither export records rejected alternatives beyond G1 and G4.
 - **Added globally (approved by the user):** `docs.aws.amazon.com` (whole host); `learn.microsoft.com` (whole host, excluding answers, shows, training, credentials); `docs.cloud.google.com` (whole host); `cloud.google.com` (whole host, excluding blog, customers, events, find-a-partner). Vendor blogs, AWS re:Post, Microsoft Q&A and `docs.amazonaws.cn` are left out. Google Cloud documentation appears on both Google hosts, so both are listed.
 - **Alternatives considered:** a global list only with a command (A, rejected: one customer's sources would apply to all); trust levels such as "corroborate only" (C, deferred until needed); a per-project file in the customer's folder (rejected: Claude can write there).
 - **Not yet checked:** whether the reviewer can read pages on the three new vendor sites. `docs/first-run-tests.md` lists six sample pages to check.
+
+### D34. Version 22: zip files are ignored by Git
+- **Date:** 2026-12-30
+- **Decided by:** User asked for it.
+- **What:** the workspace `.gitignore` ignores `*.zip` anywhere in the workspace. Claude's zips have changing names (workspace versions, Second Brain updates, marking packs, answer keys), so one pattern covers them all. An answer key in particular must never be committed. A zip that should be committed can still be added with `git add -f`.
+- **Not changed:** customer repositories and the Second Brain vault have their own `.gitignore` files; neither ignores zips. Say if either should.
 
 ---
 

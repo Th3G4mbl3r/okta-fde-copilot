@@ -791,6 +791,21 @@ print(json.dumps({"structured_output": {"results": [dict(result, id=i) for i in 
             self.assertEqual(self.module.benchmark("x", False, [], str(key)), 1)
 
 
+class IgnoredFiles(unittest.TestCase):
+    def test_delivered_zips_are_ignored(self):
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, str(folder), True)
+        subprocess.run(["git", "init", "-q", str(folder)], check=True)
+        shutil.copy(SOURCE / ".gitignore", folder / ".gitignore")
+        names = ["okta-copilot-workspace-v21.zip", "benchmark-answer-key.zip", "benchmark-marking-packs.zip",
+                 "second-brain-update-v11.zip", "downloads/second-brain-fix.zip"]
+        result = subprocess.run(["git", "-C", str(folder), "check-ignore", "--no-index"] + names, capture_output=True, text=True)
+        self.assertEqual(sorted(result.stdout.split()), sorted(names))
+        kept = subprocess.run(["git", "-C", str(folder), "check-ignore", "--no-index", "scripts/trust_source.py", "README.md"],
+                              capture_output=True, text=True)
+        self.assertEqual(kept.stdout, "")
+
+
 class TrustedSources(unittest.TestCase):
     def setUp(self):
         sys.path.insert(0, str(SOURCE / "scripts"))

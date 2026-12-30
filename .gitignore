@@ -3,6 +3,12 @@
 # Sandbox settings and local backups. Never commit or mount these.
 /.sandbox/
 
+# Zip files delivered by Claude (workspace versions, Second Brain updates,
+# benchmark packs and answer keys). They are copies of what gets committed, and
+# an answer key must never reach the repository. To commit a zip on purpose,
+# use: git add -f <file>
+*.zip
+
 # Secrets. Only *.example files with placeholder values may be committed.
 .env
 .env.*
@@ -36,7 +42,3 @@ __pycache__/
 .idea/
 .vscode/
 .DS_Store
-
-
-#Added by rohit
-okta-copilot-workspace*.zip
